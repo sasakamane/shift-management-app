@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.2.3</title>
+<title>シフト管理システム ver.9.2.4</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -708,7 +708,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.2.3</p>
+      <p>Shift Management System ver.9.2.4</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -1813,7 +1813,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.2.3';
+const APP_VERSION = '9.2.4';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -7722,6 +7722,7 @@ async function showRequestHint(empId, date) {
   if(isPending && !req.isAnnual){
     document.getElementById('shift-start').value=req.start;
     document.getElementById('shift-end').value=req.end;
+    onShiftTimeChange(); // ver.9.2.4: 希望の時間を入れたら休憩も計算し直す（9:00〜17:00の初期値の休憩45分が残らないようにする）
   }
   // 追加修正: 複数施設兼務対応 - 他施設ですでに確定済みのシフトを差し引いた「空き時間」を表示する
   if (!req.isAnnual) {
