@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.3.0</title>
+<title>シフト管理システム ver.9.4.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -709,7 +709,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.3.0</p>
+      <p>Shift Management System ver.9.4.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -1546,6 +1546,12 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
           <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">週所定労働時間</label><input type="number" id="lp-prev2-weekly-hours" min="0" max="80" step="0.5" style="width:100%"></div>
         </div>
       </div>
+      <!-- ver.9.4.0: 確定したシフトから集計した実績 -->
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px">シフトからの実績（確定したシフトから自動で集計）</div>
+        <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px">出勤した日と年休の日（どちらも所定労働日）を数えます。仮確定は数えません。「反映」を押すと、その年度の欄に入ります（保存するまで確定しません）。</p>
+        <div id="lp-shift-actuals" style="font-size:12px">読み込み中…</div>
+      </div>
       <!-- ver.9.1.0: 取得実績と本日時点の残 -->
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:6px">
         <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">年休の取得実績（その年度の4月〜翌3月に取った日数）</div>
@@ -1814,7 +1820,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.3.0';
+const APP_VERSION = '9.4.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -2058,7 +2064,7 @@ const Leave = {
     if (!active) return null; // まだ最初の付与(6ヶ月)前
     const next = grantDates[activeI+1];
     const isFirstGrant = activeI===0;
-    const profile = this.pickProfile(emp||{}, isFirstGrant);
+    const profile = leaveProfileForGrant(emp||{}, fmtDate(active.date), fmtDate(grantDates[0].date)); // ver.9.4.0: 年度ごとのデータで判定
     const category = this.determineCategory(profile);
     const wd = this.CATEGORY_TO_WD[category] ?? 5;
     const days = this.GRANT_TABLE[wd][active.idx];
@@ -2139,7 +2145,81 @@ Leave.grantSchedule = function(hireDateStr, untilStr) {
 };
 // ver.9.1.0: 付与の区分を決める年休設定の年度
 //   初回の付与＝当年度（予定）／今年度の付与＝前年度の実績／それより前の付与＝前々年度の実績（なければ近い年度）
+/* ================================================================
+   ver.9.4.0 年度ごとの年休設定
+   ・保存の形：leave_years = { "2025": {wd:週所定日数, ad:年間所定日数, wh:週所定時間, m:[1〜12月の所定日数]}, ... }
+   ・画面の「当年度／前年度／前々年度」は、今日の年度から見た呼び名として毎回ここから作る
+     （年度が替わっても中身がずれない）
+   ・旧形式の列（当年度・前年度・前々年度）は、2026年度に入力されたものとして読み替える
+================================================================ */
+const LEAVE_LEGACY_BASE_FY = 2026;
+function leaveFyToday() { return leaveFy(fmtDate(new Date())); }
+function cleanLeaveYear(o) {
+  if(!o) return null;
+  const n=(v,min,max,half)=>{ if(v==null||v==='') return null; const x=Number(v); if(!Number.isFinite(x)||x<min||x>max) return null; return half?Math.round(x*2)/2:Math.round(x); };
+  const r={};
+  const wd=n(o.wd,0,7), ad=n(o.ad,0,366), wh=n(o.wh,0,80,true);
+  if(wd!=null) r.wd=wd; if(ad!=null) r.ad=ad; if(wh!=null) r.wh=wh;
+  if(Array.isArray(o.m)){ const m=Array.from({length:12},(_,i)=>n(o.m[i],0,31)); if(m.some(v=>v!=null)) r.m=m; }
+  return Object.keys(r).length ? r : null;
+}
+function parseLeaveYears(v) {
+  let o=v; if(typeof o==='string'){ try{ o=JSON.parse(o); }catch(_){ o=null; } }
+  const out={}; if(!o || typeof o!=='object') return out;
+  Object.keys(o).forEach(k=>{ const y=Number(k); if(Number.isInteger(y) && y>=2000 && y<=2100){ const c=cleanLeaveYear(o[k]); if(c) out[y]=c; } });
+  return out;
+}
+function leaveYearsFromLegacy(r) {
+  let months=null; try{ months = r.monthly_scheduled_days ? (typeof r.monthly_scheduled_days==='string' ? JSON.parse(r.monthly_scheduled_days) : r.monthly_scheduled_days) : null; }catch(_){ months=null; }
+  const B=LEAVE_LEGACY_BASE_FY, out={};
+  const put=(y,o)=>{ const c=cleanLeaveYear(o); if(c) out[y]=c; };
+  put(B,   {ad:r.annual_scheduled_days, wh:r.weekly_scheduled_hours, m:months});
+  put(B-1, {wd:r.prev_year_weekly_days, ad:r.prev_year_annual_days, wh:r.prev_year_weekly_hours});
+  put(B-2, {wd:r.prev2_year_weekly_days, ad:r.prev2_year_annual_days, wh:r.prev2_year_weekly_hours});
+  return out;
+}
+// 年度ごとのデータ → 画面で使う「当年度・前年度・前々年度」の値
+function leaveRelativeFields(Y, fy=leaveFyToday()) {
+  const c=Y[fy]||{}, p=Y[fy-1]||{}, q=Y[fy-2]||{};
+  return { weeklyScheduledHours:c.wh??null, annualScheduledDays:c.ad??null, monthlyScheduledDays:c.m?[...c.m]:null,
+    prevYearWeeklyDays:p.wd??null, prevYearAnnualDays:p.ad??null, prevYearWeeklyHours:p.wh??null,
+    prev2YearWeeklyDays:q.wd??null, prev2YearAnnualDays:q.ad??null, prev2YearWeeklyHours:q.wh??null };
+}
+// 画面で編集中の「当年度・前年度・前々年度」の値を、年度ごとのデータに戻す（保存・計算に使う）
+function leaveYearsOf(emp, fy=leaveFyToday()) {
+  const Y={}; Object.entries(emp?.leaveYears||{}).forEach(([k,v])=>{ Y[k]={...v}; });
+  const has=k=>emp && emp[k]!==undefined;
+  const set=(y,key,val)=>{ Y[y]={...(Y[y]||{})}; Y[y][key]=val; };
+  if(has('weeklyScheduledHours')) set(fy,'wh',emp.weeklyScheduledHours);
+  if(has('annualScheduledDays')) set(fy,'ad',emp.annualScheduledDays);
+  if(has('monthlyScheduledDays')) set(fy,'m',emp.monthlyScheduledDays);
+  if(has('prevYearWeeklyDays')) set(fy-1,'wd',emp.prevYearWeeklyDays);
+  if(has('prevYearAnnualDays')) set(fy-1,'ad',emp.prevYearAnnualDays);
+  if(has('prevYearWeeklyHours')) set(fy-1,'wh',emp.prevYearWeeklyHours);
+  if(has('prev2YearWeeklyDays')) set(fy-2,'wd',emp.prev2YearWeeklyDays);
+  if(has('prev2YearAnnualDays')) set(fy-2,'ad',emp.prev2YearAnnualDays);
+  if(has('prev2YearWeeklyHours')) set(fy-2,'wh',emp.prev2YearWeeklyHours);
+  return parseLeaveYears(Y);
+}
+// ver.9.4.0: 付与日の年度から、判定に使う年度を決める（年度の数字で決めるので、年度が替わってもずれない）
+//   初回の付与：付与日の年度 → その前の年度 → 従業員マスタの週所定日数
+//   2回目以降：前の年度（前年度実績）→ 2つ前の年度 → 付与日の年度 → それより後の年度 → 従業員マスタ
 function leaveProfileForGrant(emp, gdate, firstDate) {
+  const rule=emp.leavePriorityRule||'annual';
+  const Y=leaveYearsOf(emp); const fyg=leaveFy(gdate);
+  const mk=y=>{ const o=Y[y]; if(!o || (o.wd==null && o.ad==null && o.wh==null)) return null;
+    return {weeklyDays:o.wd??emp.weeklyDays, annualDays:o.ad??null, weeklyHours:o.wh??null, priorityRule:rule, source:`fy${y}`}; };
+  const master={weeklyDays:emp.weeklyDays, annualDays:null, weeklyHours:null, priorityRule:rule, source:'master'};
+  if(gdate===firstDate) return mk(fyg)||mk(fyg-1)||master;
+  let r=mk(fyg-1)||mk(fyg-2)||mk(fyg);
+  for(let y=fyg+1; !r && y<=fyg+3; y++) r=mk(y);
+  return r||master;
+}
+function leaveProfileSourceLabel(src) {
+  if(src && /^fy\d{4}$/.test(src)) return `${src.slice(2)}年度の実績`;
+  return '従業員マスタの週所定日数';
+}
+function leaveProfileForGrant_legacy(emp, gdate, firstDate) {
   const rule=emp.leavePriorityRule||'annual'; // ver.9.3.0
   const has=(a,b,c)=>a!=null||b!=null||c!=null;
   const cur={weeklyDays:emp.weeklyDays, annualDays:emp.annualScheduledDays, weeklyHours:emp.weeklyScheduledHours, priorityRule:rule, source:'current'};
@@ -2394,15 +2474,9 @@ async function loadAllData() {
       deletedAt: e.deleted_at||null,
       // #7 修正: 年休付与ロジックの実績ベース判定に使う項目（DB未追加でもundefinedのまま安全に動作＝法定の週日数基準にフォールバックする）
       leavePriorityRule: e.leave_priority_rule || 'annual', // ver.9.3.0
-      weeklyScheduledHours: e.weekly_scheduled_hours!=null ? e.weekly_scheduled_hours : null,
-      annualScheduledDays: e.annual_scheduled_days!=null ? e.annual_scheduled_days : null,
-      monthlyScheduledDays: e.monthly_scheduled_days ? (typeof e.monthly_scheduled_days==='string' ? JSON.parse(e.monthly_scheduled_days) : e.monthly_scheduled_days) : null,
-      prevYearWeeklyDays: e.prev_year_weekly_days!=null ? e.prev_year_weekly_days : null,
-      prevYearAnnualDays: e.prev_year_annual_days!=null ? e.prev_year_annual_days : null,
-      prevYearWeeklyHours: e.prev_year_weekly_hours!=null ? e.prev_year_weekly_hours : null,
-      prev2YearWeeklyDays: e.prev2_year_weekly_days!=null ? e.prev2_year_weekly_days : null,
-      prev2YearAnnualDays: e.prev2_year_annual_days!=null ? e.prev2_year_annual_days : null,
-      prev2YearWeeklyHours: e.prev2_year_weekly_hours!=null ? e.prev2_year_weekly_hours : null
+      // ver.9.4.0: 年休設定は「年度ごと」に保存（leave_years）。未保存の人は旧形式（2026年度を当年度として入力したもの）から作る
+      ...((Y)=>({ leaveYears:Y, ...leaveRelativeFields(Y) }))(e.leave_years ? parseLeaveYears(e.leave_years) : leaveYearsFromLegacy(e)),
+      leaveYearsStored: !!e.leave_years
     }));
   } catch(err) {
     hideLoading();
@@ -4317,6 +4391,7 @@ async function saveLeaveHistoryFor(id, hist) {
   const e=AppState.employees.find(x=>x.id===id); if(e) e.leaveHistory=hist;
 }
 function leaveSaveErrMsg(err) {
+  if(/leave_years/i.test(err?.message||'') && /column|schema cache/i.test(err?.message||'')) return '年度ごとの年休設定を保存する列がDBに未追加です。SupabaseでSQL（ver.9.4.0 年度ごとの年休設定）を実行してください';
   if(/leave_history/i.test(err?.message||'') && /column|schema cache/i.test(err?.message||'')) return '年休台帳を保存する列がDBに未追加です。SupabaseでSQL（ver.9.1.0 年休台帳）を実行してください';
   return `保存に失敗しました（原因：${Security.sanitizeStr(err?.message||'',160)}）`;
 }
@@ -4384,7 +4459,7 @@ async function openLeaveMigrationModal() {
 function renderLeaveMigration() {
   const esc=Security.escapeHtml;
   const emps=leaveMigTargets();
-  let h=`<table class="data-table lv-mig"><thead><tr><th>番号</th><th>氏名</th><th>入社日</th><th>判定</th><th>週時間</th><th>年間日数<small>当年度</small></th><th>年間日数<small>前年度</small></th>`
+  let h=`<table class="data-table lv-mig"><thead><tr><th>番号</th><th>氏名</th><th>入社日</th><th>判定</th><th>週時間<small>${leaveFyToday()}年度</small></th><th>年間日数<small>${leaveFyToday()}年度</small></th><th>年間日数<small>${leaveFyToday()-1}年度</small></th>`
     + LEAVE_HIST_YEARS.map(y=>`<th>${y}年度<small>取得日数</small></th>`).join('') + `<th>繰越<small>任意</small></th><th>昨年度の付与</th><th>今年度の付与</th><th>本日の残</th><th></th></tr></thead><tbody>`;
   if(!emps.length) h+=`<tr><td colspan="${12+LEAVE_HIST_YEARS.length}" style="text-align:center;color:var(--text-muted);padding:30px">対象の従業員がいません</td></tr>`;
   emps.forEach(e0=>{
@@ -4466,8 +4541,10 @@ function syncLeaveMigCount() {
   document.getElementById('lm-save').disabled = !n;
 }
 function onLeaveMigFacilityChange() { renderLeaveMigration(); }
-function leaveProfilePayload(p) { // 画面・取り込みの値 → DBの列
+function leaveProfilePayload(p, e) { // 画面・取り込みの値 → DBの列
   const out={};
+  // ver.9.4.0: 年度ごとの形でも保存する（こちらが正。旧形式の列は互換のために残す）
+  if(e && LEAVE_PROFILE_COLS.some(([,key])=>key!=='leavePriorityRule' && Object.prototype.hasOwnProperty.call(p,key)) || (e && Object.prototype.hasOwnProperty.call(p,'monthlyScheduledDays'))) out.leave_years=leaveYearsOf({...e, ...p});
   LEAVE_PROFILE_COLS.forEach(([,key,col])=>{ if(col && Object.prototype.hasOwnProperty.call(p,key)) out[col]=p[key]; });
   if(Object.prototype.hasOwnProperty.call(p,'monthlyScheduledDays')) out.monthly_scheduled_days=JSON.stringify(p.monthlyScheduledDays);
   return out;
@@ -4480,12 +4557,13 @@ async function saveLeaveMigration() {
   const failed=[];
   await runLimited(ids, async id=>{
     const d=AppState.leaveMigDirty[id];
-    const payload={ ...leaveProfilePayload(d.profile||{}), updated_at:new Date().toISOString() };
+    const e1=AppState.employees.find(x=>x.id===id);
+    const payload={ ...leaveProfilePayload(d.profile||{}, e1), updated_at:new Date().toISOString() };
     if(d.hist) payload.leave_history=d.hist;
     try {
       await DB.patch('employees', payload, `?id=eq.${encodeURIComponent(id)}`);
       const e=AppState.employees.find(x=>x.id===id);
-      if(e){ Object.assign(e, d.profile||{}); if(d.hist) e.leaveHistory=d.hist; e.updatedAt=payload.updated_at; }
+      if(e){ Object.assign(e, d.profile||{}); if(d.hist) e.leaveHistory=d.hist; if(payload.leave_years){ e.leaveYears=payload.leave_years; e.leaveYearsStored=true; } e.updatedAt=payload.updated_at; }
       delete AppState.leaveMigDirty[id];
     } catch(err){ failed.push({id, err}); }
   }, 4);
@@ -4722,7 +4800,7 @@ function renderEmployeeTable() {
       const used = (usageMap[e.id]||[]).filter(d=>d>=bal.cycle.cycleStart && d<=bal.cycle.cycleEnd).length;
       const remain = Math.max(bal.grantDays-used,0);
       // #7 修正: 手動上書きが無ければ、実績から判定されたタイプ(A-E)をバッジで表示する
-      const catBadge = e.leaveOverrideDays!=null ? ' <span class="badge badge-blue" style="font-size:10px">手動</span>' : ` <span class="badge badge-gray" style="font-size:10px" title="判定根拠: ${bal.cycle.profileSource==='prevYear'?'前年実績':bal.cycle.profileSource==='prev2Year'?'前々年実績':'当年度予定'}">${bal.cycle.category==='対象外'?'対象外':bal.cycle.category+'区分'}</span>`;
+      const catBadge = e.leaveOverrideDays!=null ? ' <span class="badge badge-blue" style="font-size:10px">手動</span>' : ` <span class="badge badge-gray" style="font-size:10px" title="判定根拠: ${leaveProfileSourceLabel(bal.cycle.profileSource)}">${bal.cycle.category==='対象外'?'対象外':bal.cycle.category+'区分'}</span>`;
       grantCell = `${bal.grantDays}日${catBadge}`;
       remainCell = `<span class="badge ${remain<=3?'badge-red':'badge-green'}">${remain}日</span>`;
     } else if(bal.applicable && bal.notYetGranted){
@@ -4959,6 +5037,94 @@ function previewLeaveProfile() {
   const L=Leave.buildLedger(tmp, (AppState._leaveUsageMap||{})[e.id]||[]);
   box.innerHTML = leaveSummaryHtml(L) + `<details style="font-size:12px"><summary style="cursor:pointer;color:var(--text-secondary)">付与ごとの内訳を見る</summary>${leaveLedgerTableHtml(L)}</details>`;
 }
+/* ---------------- ver.9.4.0 シフトからの実績（年度ごと） ----------------
+   ・確定したシフト（仮確定を除く）の「出勤」と「年休」を所定労働日として数える（空き番は数えない）
+   ・労働時間は休憩を引いた実働（勤務確定済みは実績の時刻）。週平均＝合計時間 ÷（対象期間の日数÷7）
+   ・対象期間：その年度の4/1（入社日が後ならその日）〜 3/31（今日が前ならその日）。ただしシフトが始まった月より前は含めない */
+function summarizeShiftActuals(rows, emp, todayStr=fmtDate(new Date())) {
+  const by={};
+  rows.forEach(r=>{
+    if(r.publish_status==='draft' || r.is_offduty || r.date>todayStr) return; // 今日より後は実績にしない
+    const fy=leaveFy(r.date); const o=by[fy] || (by[fy]={work:0, annual:0, min:0, months:Array(12).fill(0), first:r.date, last:r.date});
+    const mi=Number(r.date.slice(5,7))-1; o.months[mi]++;
+    if(r.date<o.first) o.first=r.date; if(r.date>o.last) o.last=r.date;
+    if(r.is_annual){ o.annual++; return; }
+    o.work++;
+    const et=getEffectiveShiftTimes({start:r.start_time, end:r.end_time, actualStart:r.actual_start, actualEnd:r.actual_end, actualConfirmed:r.actual_confirmed});
+    o.min += Math.max(0, calcWorkMinutes(et.start, et.end) - (r.break_minutes||0));
+  });
+  Object.entries(by).forEach(([fy,o])=>{
+    fy=Number(fy);
+    let st=`${fy}-04-01`; const firstMonth=o.first.slice(0,7)+'-01'; if(firstMonth>st) st=firstMonth;
+    if(emp?.hireDate && emp.hireDate>st) st=emp.hireDate;
+    let en=`${fy+1}-03-31`; if(todayStr<en) en=todayStr;
+    const days=Math.max(1, Math.round((new Date(en+'T00:00:00')-new Date(st+'T00:00:00'))/86400000)+1);
+    o.from=st; o.to=en; o.spanDays=days;
+    o.total=o.work+o.annual;
+    o.full = st===`${fy}-04-01` && en===`${fy+1}-03-31`;
+    o.yearEst = o.full ? o.total : Math.round(o.total*365/days);
+    o.weeklyHours = Math.round(o.min/60/(days/7)*2)/2;
+  });
+  return by;
+}
+async function fetchLeaveShiftActuals(empId) {
+  const sel='date,start_time,end_time,break_minutes,is_annual,is_offduty,publish_status,actual_start,actual_end,actual_confirmed';
+  try { return await DB.get('shifts', `?emp_id=eq.${encodeURIComponent(empId)}&date=gte.${LEAVE_WINDOW_START}&select=${sel}`); }
+  catch(err){
+    if(/publish_status|is_offduty|actual_/i.test(err.message||'')) return await DB.get('shifts', `?emp_id=eq.${encodeURIComponent(empId)}&date=gte.${LEAVE_WINDOW_START}&select=date,start_time,end_time,break_minutes,is_annual`);
+    throw err;
+  }
+}
+async function loadLeaveShiftActuals(empId) {
+  const box=document.getElementById('lp-shift-actuals'); if(!box) return;
+  box.textContent='読み込み中…';
+  try {
+    const rows=await fetchLeaveShiftActuals(empId);
+    if(document.getElementById('lp-emp-id').value!==empId) return;
+    const emp=AppState.employees.find(x=>x.id===empId);
+    AppState._lpActuals=summarizeShiftActuals(rows||[], emp);
+    renderLeaveShiftActuals();
+  } catch(err) {
+    Security.log('LEAVE_ACTUALS_ERR', err.message, 'ERROR');
+    box.innerHTML='<span style="color:var(--danger)">シフトの実績を読み込めませんでした。時間をおいて開き直してください。</span>';
+  }
+}
+function renderLeaveShiftActuals() {
+  const box=document.getElementById('lp-shift-actuals'); const A=AppState._lpActuals||{}; if(!box) return;
+  const fy=leaveFyToday();
+  const years=[fy, fy-1, fy-2];
+  const slot={[fy]:'当年度',[fy-1]:'前年度',[fy-2]:'前々年度'};
+  const d=s=>s.slice(0,7).replace('-','/');
+  let h='<div style="overflow-x:auto"><table class="data-table lp-act" style="font-size:12px;white-space:nowrap"><thead><tr><th>年度</th><th>対象期間</th><th style="text-align:right">出勤</th><th style="text-align:right">年休</th><th style="text-align:right">所定労働日数<br><small>（実績）</small></th><th style="text-align:right">年換算の目安</th><th style="text-align:right">週平均の<br>労働時間</th></tr></thead><tbody>';
+  years.forEach(y=>{
+    const o=A[y];
+    if(!o){ h+=`<tr><td>${y}年度<br><small style="color:var(--text-muted)">${slot[y]}</small></td><td colspan="6" style="color:var(--text-muted)">確定したシフトはありません</td></tr>`; return; }
+    const est = o.full ? '—' : `${o.yearEst}日`;
+    h+=`<tr><td>${y}年度<br><small style="color:var(--text-muted)">${slot[y]}</small></td><td>${d(o.from)}〜${d(o.to)}${o.full?'':'<br><small style="color:#b45309">途中まで</small>'}</td>`
+      +`<td style="text-align:right">${o.work}日</td><td style="text-align:right">${o.annual}日</td><td style="text-align:right;font-weight:700">${o.total}日</td><td style="text-align:right">${est}</td><td style="text-align:right">${o.weeklyHours}時間</td>`
+      +`</tr><tr><td></td><td colspan="6" style="text-align:right;padding-top:0"><button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'total')">実績を反映</button>`
+      +(o.full?'':` <button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'est')" title="途中までの日数を1年分に換算した目安です">年換算を反映</button>`)
+      +(y===fy?` <button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'months')">月別に反映</button>`:'')+`</td></tr>`;
+  });
+  h+='</tbody></table></div><p style="font-size:11px;color:var(--text-muted);margin:6px 0 0">「年換算の目安」は、途中までの日数を365日分に引き延ばした参考値です（例：6か月で60日 → 約120日）。初回の付与で「過去6か月の実績×2」とする場合などに使えます。</p>';
+  box.innerHTML=h;
+}
+function applyLeaveShiftActual(y, kind) {
+  const o=(AppState._lpActuals||{})[y]; if(!o) return;
+  const fy=leaveFyToday();
+  const ids = y===fy ? ['lp-annual-days','lp-weekly-hours'] : y===fy-1 ? ['lp-prev-annual-days','lp-prev-weekly-hours'] : y===fy-2 ? ['lp-prev2-annual-days','lp-prev2-weekly-hours'] : null;
+  if(!ids) return;
+  if(kind==='months'){
+    for(let m=1;m<=12;m++){ const el=document.getElementById(`lp-month-${m}`); if(el) el.value=o.months[m-1]||''; }
+    updateLeaveProfileMonthSum();
+    showNotif(`${y}年度の月別の日数を入れました（保存すると確定します）`);
+  } else {
+    document.getElementById(ids[0]).value = kind==='est' ? o.yearEst : o.total;
+    document.getElementById(ids[1]).value = o.weeklyHours;
+    showNotif(`${y}年度の年間所定労働日数に${kind==='est'?'年換算の目安':'実績'}（${kind==='est'?o.yearEst:o.total}日）と週平均の労働時間（${o.weeklyHours}時間）を入れました。保存すると確定します`);
+  }
+  previewLeaveProfile();
+}
 function openLeaveProfileModal(id) {
   const e0 = AppState.employees.find(x=>x.id===id);
   const e = (e0 && AppState.leaveMigDirty?.[id] && typeof leaveEmpView==='function') ? leaveEmpView(e0) : e0; // ver.9.1.0: 一括入力の未保存分を出す
@@ -4995,6 +5161,7 @@ function openLeaveProfileModal(id) {
   document.getElementById('lp-error').style.display='none';
   previewLeaveProfile();
   openModal('modal-leave-profile');
+  loadLeaveShiftActuals(e.id); // ver.9.4.0
 }
 
 // 月別所定労働日数(1〜12月)の合計を表示する（年間所定労働日数への反映はボタンで明示的に行う＝既存の手動調整と同じ思想）
@@ -5072,6 +5239,11 @@ async function saveLeaveProfile() {
     prev2_year_weekly_hours: prev2YearWeeklyHours,
     updated_at: new Date().toISOString()
   };
+  { // ver.9.4.0: 年度ごとの形で保存
+    const eY=AppState.employees.find(x=>x.id===id);
+    payload.leave_years = leaveYearsOf({ ...(eY||{}), weeklyScheduledHours:weeklyHours, annualScheduledDays:annualDays, monthlyScheduledDays:months,
+      prevYearWeeklyDays, prevYearAnnualDays, prevYearWeeklyHours, prev2YearWeeklyDays, prev2YearAnnualDays, prev2YearWeeklyHours });
+  }
   // ver.9.1.0: 取得実績（年度ごとの区分・付与日数の手動指定は年休台帳の画面の値をそのまま残す）
   const e0=AppState.employees.find(x=>x.id===id);
   const curHist=parseLeaveHistory(e0?.leaveHistory);
@@ -5089,6 +5261,7 @@ async function saveLeaveProfile() {
       e.prevYearWeeklyHours=prevYearWeeklyHours; e.prev2YearWeeklyDays=prev2YearWeeklyDays;
       e.prev2YearAnnualDays=prev2YearAnnualDays; e.prev2YearWeeklyHours=prev2YearWeeklyHours; e.updatedAt=payload.updated_at;
       e.leaveHistory=newHist; // ver.9.1.0
+      e.leaveYears=payload.leave_years; e.leaveYearsStored=true; // ver.9.4.0
     }
     Security.log('LEAVE_PROFILE_EDIT', id);
     closeModal('modal-leave-profile');
@@ -5100,7 +5273,9 @@ async function saveLeaveProfile() {
     let msg='保存に失敗しました';
     const em=err2.message||'';
     // ver.8.6.6: 列が無いときのエラー文（Could not find the 'xxx' column …）も正しく見分ける
-    if(/leave_history/i.test(em) && /column|schema cache/i.test(em)) {
+    if(/leave_years/i.test(em) && /column|schema cache/i.test(em)) {
+      msg='年度ごとの年休設定を保存する列がDBに未追加です。SupabaseでSQL（ver.9.4.0 年度ごとの年休設定）を実行してください';
+    } else if(/leave_history/i.test(em) && /column|schema cache/i.test(em)) {
       msg='取得実績を保存する列がDBに未追加です。SupabaseでSQL（ver.9.1.0 年休台帳）を実行してください';
     } else if(/(leave_priority_rule|weekly_scheduled_hours|annual_scheduled_days|monthly_scheduled_days|prev_year_|prev2_year_)/i.test(em) && /column|schema cache/i.test(em)) {
       msg='年休設定を保存する列がDBに未追加です。SupabaseでSQL（ver.8.6.6 年休設定の列）を実行してください';
