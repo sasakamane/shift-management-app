@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.4.0</title>
+<title>シフト管理システム ver.9.4.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -709,7 +709,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.4.0</p>
+      <p>Shift Management System ver.9.4.1</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -1820,7 +1820,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.4.0';
+const APP_VERSION = '9.4.1';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -2314,6 +2314,7 @@ const AppState = {
   secLog: [],
   staffModalState: { ym: null, selectedDates: new Set() },
   staffAllShiftFilterOn: true, // #13: 全体シフトは「その日の出勤者のみ」をデフォルト表示
+  staffAllShiftSortStart: false, // ver.9.4.1: 全体シフト（スタッフ）を開始時刻順に
   breakEditTarget: null, // 仕様変更: 「日」タブで休憩編集中の対象 {empId,date,ym,facilityId,breakStart,breakEnd}
   // DBから読み込んだデータ
   adminUsers: [],
@@ -3577,6 +3578,7 @@ async function initStaffApp() {
   const sv=ViewStore.load()?.staff; // ver.8.4.0 ①
   const ym2 = (sv && typeof sv.ym==='string' && /^\d{4}-\d{2}$/.test(sv.ym)) ? sv.ym : ym;
   if(sv && typeof sv.allDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(sv.allDay)) AppState.staffAllShiftDate=sv.allDay;
+  AppState.staffAllShiftSortStart = sv?.allSortStart===true; // ver.9.4.1
   document.getElementById('staff-month').value = ym2;
   document.getElementById('staff-month').addEventListener('change', onStaffMonthChange);
   await loadStaffKnownFacilities();
@@ -3674,6 +3676,7 @@ function renderStaffAllShiftDay(dateStr) {
     <button class="btn btn-outline btn-sm" onclick="changeStaffAllShiftDate('${todayStr}')">本日に戻る</button>
     <input type="date" value="${dateStr}" onchange="changeStaffAllShiftDate(this.value)">
     <label class="check-wrap"><input type="checkbox" id="staff-all-shift-filter" ${AppState.staffAllShiftFilterOn?'checked':''} onchange="toggleStaffAllShiftFilter(this.checked)"> その日の出勤者のみ表示</label>
+    <label class="check-wrap" title="その日の勤務が早い人から順に並べます"><input type="checkbox" id="staff-all-shift-sort-start" ${AppState.staffAllShiftSortStart?'checked':''} onchange="toggleStaffAllShiftSortStart(this.checked)"> 開始時刻順</label>
   </div>`;
 
   // ver.8.6.0 ⑪: 募集中（人数が足りない時間帯）
@@ -3683,9 +3686,10 @@ function renderStaffAllShiftDay(dateStr) {
   if(gapInfo.gaps.length) html += `<div class="recruit-box"><div class="rc-h">募集中（人数が足りない時間帯）</div>${gapInfo.gaps.map(g=>`${mStr(g.from)}〜${mStr(g.to)}　<b>あと${g.need}人</b>`).join('<br>')}<div style="font-size:11px;margin-top:4px;color:#7f1d1d">入れる方は管理者に連絡してください（必要人数 ${gapInfo.required}人）</div></div>`;
   // #13 修正: 全員分表示すると視認性が悪いため、「その日の出勤者のみ表示」がONの場合は当日シフトのある従業員のみに絞り込む
   const filterOn = AppState.staffAllShiftFilterOn;
-  const visibleEmps = filterOn
+  let visibleEmps = filterOn
     ? emps.filter(e2=>{ const s=shifts.find(s=>s.empId===e2.id&&s.date===dateStr); return s && !s.isOffDuty; })
     : emps;
+  if(AppState.staffAllShiftSortStart) visibleEmps = sortStaffAllShiftByStart(visibleEmps, dateStr, shifts); // ver.9.4.1
 
   html += '<div class="gantt-container"><table class="gantt-table"><thead><tr><th class="name-col">従業員</th>';
   for(const h of VIEW_HOURS){ html+=`<th colspan="2" class="hour-header" style="min-width:32px">${String(h).padStart(2,'0')}:00</th>`; } // ver.8.4.0 15
@@ -3732,6 +3736,20 @@ function renderStaffAllShiftDay(dateStr) {
 
 function toggleStaffAllShiftFilter(on) {
   AppState.staffAllShiftFilterOn = on;
+  renderStaffAllShiftDay(AppState.staffAllShiftDate || fmtDate(new Date()));
+}
+
+/* ver.9.4.1: 全体シフトを「開始時刻順」（その日の勤務が早い人から）に並べる
+   - 同じ時刻の人は、ふだんの並び（責任者 → 設定した順）のまま
+   - 年休・空き番・勤務のない人は後ろ。申請中の希望は並びに使わない（他の人の分はスタッフ画面に出さないため） */
+function sortStaffAllShiftByStart(list, dateStr, shifts) {
+  const day=new Map(); shifts.forEach(x=>{ if(x.date===dateStr && !day.has(x.empId)) day.set(x.empId, x); });
+  return list.map((e,i)=>({e, i, t:startMinOf(day.get(e.id), null)})).sort((a,b)=>(a.t-b.t)||(a.i-b.i)).map(x=>x.e);
+}
+function toggleStaffAllShiftSortStart(on) {
+  AppState.staffAllShiftSortStart = !!on;
+  ViewStore.save({ staff: {...(ViewStore.load()?.staff||{}), allSortStart: !!on} });
+  Security.log('STAFF_SORT_BY_START', on?'on':'off');
   renderStaffAllShiftDay(AppState.staffAllShiftDate || fmtDate(new Date()));
 }
 
