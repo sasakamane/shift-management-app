@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.4.1</title>
+<title>シフト管理システム ver.9.5.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -709,7 +709,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.4.1</p>
+      <p>Shift Management System ver.9.5.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -746,6 +746,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
       <button class="nav-item" onclick="showTab('employee')">従業員マスタ</button>
       <button class="nav-item" onclick="showTab('settings')">設定マスタ</button>
       <button class="nav-item" onclick="showTab('admin-users')">管理者マスタ</button>
+      <button class="nav-item" onclick="showTab('audit')">監査ログ</button>
     </nav>
     <nav class="header-nav" id="staff-nav" style="display:none">
       <button class="nav-item active" onclick="showTab('staff-shift')">シフト希望表</button>
@@ -1015,6 +1016,36 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
       </div>
     </div>
 
+    <!-- ==== 監査ログ（ver.9.5.0） ==== -->
+    <div id="tab-audit" class="tab-panel">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+        <div><h1 class="page-title">監査ログ</h1><p class="page-sub">だれが・いつ・何をしたかの記録です（閲覧専用。この画面から変更や削除はできません）</p></div>
+        <button class="btn btn-outline" onclick="exportAuditExcel()">Excelで保存</button>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><h2>ログインが止まっている人</h2></div>
+        <div id="audit-locks" style="padding:14px 20px;font-size:13px"></div>
+      </div>
+      <div class="card">
+        <div style="padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface-2);display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <label style="font-size:12px">期間 <input type="date" id="audit-from"> 〜 <input type="date" id="audit-to"></label>
+          <label style="font-size:12px">種類 <select id="audit-group">
+            <option value="">すべて</option><option value="alert">注意（失敗・拒否）</option><option value="login">ログイン</option>
+            <option value="request">申請</option><option value="shift">シフト</option><option value="master">マスタ（従業員・施設など）</option><option value="output">Excel出力・印刷</option>
+          </select></label>
+          <label style="font-size:12px">人 <input type="text" id="audit-person" maxlength="32" placeholder="従業員番号・管理者ID" style="width:170px"></label>
+          <button class="btn btn-primary btn-sm" onclick="loadAuditLogs(false)">表示</button>
+        </div>
+        <div class="gantt-container">
+          <table class="data-table">
+            <thead><tr><th>日時</th><th>操作した人</th><th>操作</th><th>対象</th><th>内容</th></tr></thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+        <div style="padding:12px 20px;text-align:center"><button class="btn btn-outline btn-sm" id="audit-more" style="display:none" onclick="loadAuditLogs(true)">さらに表示</button></div>
+      </div>
+    </div>
+
     <!-- ==== STAFF SHIFT ==== -->
     <div id="tab-staff-shift" class="tab-panel">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
@@ -1067,8 +1098,8 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         <div style="padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface-2);display:flex;gap:16px;flex-wrap:wrap;align-items:center">
           <div class="chip-legend">
             <span class="chip-legend-item"><span class="chip-dot" style="background:var(--confirmed)"></span>確定済み</span>
-            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--annual)"></span>年休</span>
-            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--offduty-soft);border:1px solid var(--offduty-border)"></span>空き番（非出勤）</span>
+            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--annual)"></span>年休（自分のみ）</span>
+            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--offduty-soft);border:1px solid var(--offduty-border)"></span>空き番（自分のみ）</span>
           </div>
         </div>
         <div class="card-body">
@@ -1820,7 +1851,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.4.1';
+const APP_VERSION = '9.5.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -1849,7 +1880,17 @@ const DB = {
       if (status===401 && /セッションが無効/.test(String(msg))) { e.sessionExpired = true; SessionStore.clear(); }
       throw e;
     }
+    if (result.token) { AppState.sessionToken = result.token; SessionStore.save(); } // ver.9.5.0: 自分のパスワードを変えたとき
     return result.data;
+  },
+  // ver.9.5.0: 表の読み書き以外の操作（監査ログ・ロックの解除）
+  async action(action, extra={}) {
+    const res = await fetch(PROXY_URL, { method:'POST',
+      headers:{ 'apikey':SUPABASE_KEY, 'Authorization':`Bearer ${SUPABASE_KEY}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ ...extra, action, token: AppState.sessionToken }) });
+    let r; try { r = await res.json(); } catch(_) { r = {}; }
+    if (!res.ok || !r.ok) throw new Error(r.msg || `エラー[${res.status}]`);
+    return r.data;
   },
   get: (table, params='')       => DB.req('GET',    table, null, params),
   post:(table, body)            => DB.req('POST',   table, body),
@@ -1901,6 +1942,9 @@ const Security = {
     AppState.secLog.push(e);
     if (AppState.secLog.length > 500) AppState.secLog.shift();
     if (level !== 'INFO') console.warn('[SEC]', e);
+    // ver.9.5.0: 出力・印刷・ログアウトは、データの変更をともなわずDB側では記録できないため、ここから監査ログへ送る
+    if (level === 'INFO' && AppState.sessionToken && /^(LOGOUT|EXPORT_|PRINT|PW_LIST_EXPORT|IMPORT)/.test(e.action))
+      DB.action('event', { event: e.action, note: e.detail }).catch(err => console.warn('監査ログの送信に失敗:', err.message));
   }
 };
 
@@ -1908,38 +1952,16 @@ const Security = {
    AUTH
 ================================================================ */
 const Auth = {
-  attempts: {},
-  MAX: 5, LOCK_MS: 15*60*1000,
+  // ver.9.5.0: パスワードの保存形式への変換と、5回失敗でのロックは、すべて中継サーバー側で行う
   checkPw(pw) { return Security.checkPw(pw); },
-  hashPw(pw) {
-    let h = 0;
-    for (let i=0;i<pw.length;i++){h=((h<<5)-h)+pw.charCodeAt(i);h|=0;}
-    return 'h_'+Math.abs(h).toString(36);
-  },
-  isLocked(id) {
-    const a = this.attempts[id];
-    if (!a) return false;
-    if (a.count >= this.MAX) {
-      if (Date.now()-a.lastAt < this.LOCK_MS) return true;
-      delete this.attempts[id];
-    }
-    return false;
-  },
-  record(id, ok) {
-    if (ok) { delete this.attempts[id]; return; }
-    if (!this.attempts[id]) this.attempts[id]={count:0,lastAt:0};
-    this.attempts[id].count++;
-    this.attempts[id].lastAt = Date.now();
-  },
   // 追加修正: パスワード照合はクライアントで行わずEdge Function（サーバー側）に一任する。
   // クライアントはservice_role keyもテーブルへの直接アクセス権も持たないため、
   // ログイン成功時にサーバーが発行する署名付きセッショントークン(AppState.sessionToken)を
   // 以降のDB.*呼び出しすべてに添付する。
   async login(id, pw, role) {
     id = Security.sanitizeStr(id, 32);
-    pw = Security.sanitizeStr(pw, 64);
+    pw = String(pw||'').trim().slice(0, 64);
     if (!id||!pw) return {ok:false,msg:'IDとパスワードを入力してください'};
-    if (this.isLocked(id)) return {ok:false,msg:'アカウントが一時ロックされています（15分後に再試行）'};
     try {
       const res = await fetch(PROXY_URL, {
         method:'POST',
@@ -1949,11 +1971,9 @@ const Auth = {
       const text = await res.text();
       let result; try { result = text ? JSON.parse(text) : {}; } catch(_) { result = {}; }
       if (!result.ok) {
-        this.record(id,false);
         Security.log('LOGIN_FAIL', `${role}:${id}`, 'WARN');
         return {ok:false, msg: result.msg || 'ログインに失敗しました'};
       }
-      this.record(id,true);
       Security.log('LOGIN_OK', `${role}:${id}`);
       AppState.sessionToken = result.token;
       return {ok:true, user: result.user};
@@ -2466,7 +2486,8 @@ async function loadAllData() {
       deletedAt: f.deleted_at||null
     }));
     AppState.employees = employees.map(e => ({
-      id: e.id, name: e.name, facilityId: e.facility_id, role: e.role||'', pwHash: e.pw_hash||'',
+      id: e.id, name: e.name, facilityId: e.facility_id, role: e.role||'', pwDefault: e.pw_default, // ver.9.5.0: 初期値（従業員番号＋0000）のままか。パスワードの情報は届かない
+     
       hireDate: e.hire_date||null, leaveOverrideDays: (e.leave_override_days!=null?e.leave_override_days:null),
       weeklyDays: e.weekly_work_days||5, updatedAt: e.updated_at||null,
       jobItems: parseJobItems(e.job_items), // ver.7.7.0 No.7: 施設ごとの職種 {facilityId: 個別項目ID}
@@ -3255,6 +3276,7 @@ function showTab(name) {
   closeNavMenu(); // ver.8.2.0
   if(name==='employee') refreshEmployeeTableWithLeave();
   if(name==='admin-users') renderAdminUsersTable();
+  if(name==='audit') initAuditTab(); // ver.9.5.0
   if(name==='staff-all-shift') loadAndRenderStaffAllShift();
   if(name==='actual-confirm') initActualConfirmTab();
 }
@@ -3280,7 +3302,7 @@ async function loadFacilityActivitiesMaster() {
 async function loadAdminUsersMaster() {
   try {
     const rows = await DB.get('admin_users');
-    AppState.adminUsers = rows.map(a => ({ id: a.id, name: a.name, pwHash: a.pw_hash||'' }));
+    AppState.adminUsers = rows.map(a => ({ id: a.id, name: a.name }));
   } catch(err) {
     AppState.adminUsers = [];
     console.warn('admin_users読み込みエラー:', err.message);
@@ -4188,7 +4210,7 @@ async function deleteFacilityActivity(id) {
 
 /* ================================================================
    #12 管理者マスタ（管理者アカウントの追加・編集・削除をアプリ内で完結させる）
-   OWASP対策: 入力値検証(Security.sanitizeStr)、パスワードはAuth.hashPwでハッシュ化して保存、
+   OWASP対策: 入力値検証(Security.sanitizeStr)、パスワードの変換と保存は中継サーバーで行う、
    最後の1件・ログイン中本人アカウントの削除を禁止（自己ロックアウト防止）、操作はSecurity.logで監査ログに記録
 ================================================================ */
 function renderAdminUsersTable() {
@@ -4227,12 +4249,11 @@ async function saveAdminUser() {
   if(AppState.adminUsers.find(a=>a.id===id)){err.textContent='この管理者IDはすでに使用されています';err.style.display='block';return;}
   if(!Auth.checkPw(pw)){err.textContent='パスワードは6文字以上で入力してください';err.style.display='block';return;}
   if(pw!==pw2){err.textContent='パスワードが一致しません';err.style.display='block';return;}
-  const pwHash=Auth.hashPw(pw);
   if(btn) btn.disabled=true;
   showLoading('保存中...');
   try {
-    await DB.post('admin_users', {id, name, pw_hash:pwHash});
-    AppState.adminUsers.push({id, name, pwHash});
+    await DB.post('admin_users', {id, name, password:pw});
+    AppState.adminUsers.push({id, name});
     Security.log('ADMIN_ADD', id);
     closeModal('modal-add-admin');
     renderAdminUsersTable();
@@ -4266,13 +4287,13 @@ async function saveAdminUserEdit() {
   if(pw){
     if(!Auth.checkPw(pw)){err.textContent='パスワードは6文字以上で入力してください';err.style.display='block';return;}
     if(pw!==pw2){err.textContent='パスワードが一致しません';err.style.display='block';return;}
-    payload.pw_hash=Auth.hashPw(pw);
+    payload.password=pw;
   }
   showLoading('保存中...');
   try {
     await DB.patch('admin_users', payload, `?id=eq.${encodeURIComponent(id)}`);
     const a=AppState.adminUsers.find(x=>x.id===id);
-    if(a){ a.name=name; if(payload.pw_hash) a.pwHash=payload.pw_hash; }
+    if(a) a.name=name;
     if(AppState.currentUser?.role==='admin' && AppState.currentUser.id===id){
       AppState.currentUser.name=name;
       document.getElementById('header-user-name').textContent=Security.escapeHtml(name);
@@ -4934,16 +4955,15 @@ async function saveEmployee() {
   }
   if(!Auth.checkPw(pw)){err.textContent='パスワードは6文字以上で入力してください';err.style.display='block';return;}
   if(pw!==pw2){err.textContent='パスワードが一致しません';err.style.display='block';return;}
-  const pwHash = Auth.hashPw(pw);
   if(btn) btn.disabled=true;
   showLoading('保存中...');
   try {
     const nowIso=new Date().toISOString();
     const jobItems=collectJobItems('new'); // ver.7.7.0 No.7
     const jobSaved = await sendEmployeeWithJobItems(p=>DB.post('employees', p),
-      {id, name, facility_id:facilityId, role, pw_hash:pwHash, hire_date:hireDate, leave_override_days:leaveOverride, weekly_work_days:weeklyDays, updated_at:nowIso, job_items:jobItems});
+      {id, name, facility_id:facilityId, role, password:pw, hire_date:hireDate, leave_override_days:leaveOverride, weekly_work_days:weeklyDays, updated_at:nowIso, job_items:jobItems});
     if(!jobSaved && Object.keys(jobItems).length) showNotif(JOB_ITEMS_COLUMN_MSG,'error');
-    AppState.employees.push({id,name,facilityId,role,pwHash,hireDate,leaveOverrideDays:leaveOverride,weeklyDays,updatedAt:nowIso,jobItems:jobSaved?jobItems:{}});
+    AppState.employees.push({id,name,facilityId,role,pwDefault:pw===id+'0000',hireDate,leaveOverrideDays:leaveOverride,weeklyDays,updatedAt:nowIso,jobItems:jobSaved?jobItems:{}});
     Security.log('EMP_ADD',id);
     // 複数施設兼務対応: 選択された兼務施設をemployee_facilitiesに保存する（主所属と重複するIDは除外）
     const concurrentIds = collectConcurrentFacilities('new-emp-concurrent-facilities').filter(fid=>fid && fid!==facilityId);
@@ -5005,14 +5025,14 @@ async function saveEmployeeEdit() {
   if(pw){
     if(!Auth.checkPw(pw)){err.textContent='パスワードは6文字以上で入力してください';err.style.display='block';return;}
     if(pw!==pw2){err.textContent='パスワードが一致しません';err.style.display='block';return;}
-    payload.pw_hash=Auth.hashPw(pw);
+    payload.password=pw;
   }
   showLoading('保存中...');
   try {
     const jobSaved = await sendEmployeeWithJobItems(p=>DB.patch('employees', p, `?id=eq.${encodeURIComponent(id)}`), payload);
     if(!jobSaved) showNotif(JOB_ITEMS_COLUMN_MSG,'error');
     const e=AppState.employees.find(x=>x.id===id);
-    if(e){ Object.assign(e,{name,facilityId,role,hireDate,leaveOverrideDays:leaveOverride,weeklyDays,updatedAt:nowIso}); if(jobSaved) e.jobItems=jobItems; if(payload.pw_hash) e.pwHash=payload.pw_hash; }
+    if(e){ Object.assign(e,{name,facilityId,role,hireDate,leaveOverrideDays:leaveOverride,weeklyDays,updatedAt:nowIso}); if(jobSaved) e.jobItems=jobItems; if(payload.password) e.pwDefault=payload.password===id+'0000'; }
     Security.log('EMP_EDIT',id);
     // 複数施設兼務対応: 選択された兼務施設をemployee_facilitiesに保存する（主所属と重複するIDは除外）
     const concurrentIds = collectConcurrentFacilities('edit-emp-concurrent-facilities').filter(fid=>fid && fid!==facilityId);
@@ -5666,7 +5686,7 @@ async function executeImport() {
       const fid=dbObj.facility_id || AppState.facilities[0]?.id || '';
       toInsert.push({
         id:eid, name:en, facility_id:fid, role:dbObj.role||'',
-        pw_hash:(()=>{ const pw=generateInitialPassword(); issuedPw.push({id:eid, name:en, facilityId:fid, pw}); return Auth.hashPw(pw); })(), // ver.9.2.2: 推測できない初期パスワード
+        password:(()=>{ const pw=generateInitialPassword(); issuedPw.push({id:eid, name:en, facilityId:fid, pw}); return pw; })(), // ver.9.2.2: 推測できない初期パスワード
         hire_date:dbObj.hire_date||null, weekly_work_days:dbObj.weekly_work_days||5,
         leave_override_days:dbObj.leave_override_days??null, updated_at:nowIso,
         ...(dbObj.job_items?{job_items:dbObj.job_items}:{})
@@ -5682,7 +5702,7 @@ async function executeImport() {
       try{
         const jobOk = await sendEmployeeWithJobItems(p=>DB.post('employees', p), emp);
         if(!jobOk) jobColumnMissing=true;
-        AppState.employees.push({id:emp.id,name:emp.name,facilityId:emp.facility_id,role:emp.role,pwHash:emp.pw_hash,hireDate:emp.hire_date,weeklyDays:emp.weekly_work_days,leaveOverrideDays:emp.leave_override_days,updatedAt:emp.updated_at,jobItems:jobOk?(emp.job_items||{}):{}});
+        AppState.employees.push({id:emp.id,name:emp.name,facilityId:emp.facility_id,role:emp.role,pwDefault:false,hireDate:emp.hire_date,weeklyDays:emp.weekly_work_days,leaveOverrideDays:emp.leave_override_days,updatedAt:emp.updated_at,jobItems:jobOk?(emp.job_items||{}):{}});
         added++;
       } catch(e){ skipped++; const k=issuedPw.findIndex(x=>x.id===emp.id); if(k>=0) issuedPw.splice(k,1); }
     }
@@ -5720,7 +5740,7 @@ async function executeImport() {
 /* ================================================================
    ver.9.2.2 初期パスワードの発行
    ・推測できないパスワードを1人ずつ作る（crypto.getRandomValues。読み間違えやすい 0/O/1/l/I は使わない）
-   ・保存するのはこれまでと同じ形式の pw_hash のみ。パスワードそのものはDBにもログにも残さない
+   ・保存形式への変換は中継サーバーで行う。パスワードそのものはDBにもログにも残さない
    ・発行した一覧は画面とExcelでだけ渡す（画面を閉じたらメモリから消す）
 ================================================================ */
 const PW_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -5732,9 +5752,9 @@ function generateInitialPassword(len=8) {
   const pw=out.join('');
   return (/[a-z]/.test(pw) && /[0-9]/.test(pw)) ? pw : generateInitialPassword(len); // 英字と数字を必ず含める
 }
-function isDefaultPassword(emp) { return !!emp && (!emp.pwHash || emp.pwHash===Auth.hashPw(String(emp.id)+'0000')); }
-// サーバーが pw_hash を返さない設定のときは、初期値のままかどうかを判定できない
-function canDetectDefaultPw() { return AppState.employees.some(e=>!e.deletedAt && e.pwHash); }
+// ver.9.5.0: 初期値のままかどうかは中継サーバーが判定して知らせる（パスワードの情報そのものは届かない）
+function isDefaultPassword(emp) { return emp?.pwDefault===true; }
+function canDetectDefaultPw() { return AppState.employees.some(e=>!e.deletedAt && typeof e.pwDefault==='boolean'); }
 function pwReissueTargets() {
   const fid=document.getElementById('pw-reissue-facility')?.value||'';
   let scope=document.querySelector('input[name="pw-reissue-scope"]:checked')?.value||'default';
@@ -5766,10 +5786,10 @@ async function executePwReissue() {
   showLoading('パスワードを発行中...');
   try {
     for(const e of targets){
-      const pw=generateInitialPassword(); const h=Auth.hashPw(pw);
+      const pw=generateInitialPassword();
       try {
-        await DB.patch('employees', {pw_hash:h, updated_at:new Date().toISOString()}, `?id=eq.${encodeURIComponent(e.id)}`);
-        e.pwHash=h; issued.push({id:e.id, name:e.name, facilityId:e.facilityId, pw});
+        await DB.patch('employees', {password:pw, updated_at:new Date().toISOString()}, `?id=eq.${encodeURIComponent(e.id)}`);
+        e.pwDefault=false; issued.push({id:e.id, name:e.name, facilityId:e.facilityId, pw});
       } catch(err){ failed++; Security.log('PW_REISSUE_ERR', `${e.id}: ${err.message}`, 'ERROR'); }
     }
   } finally { hideLoading(); }
@@ -5875,10 +5895,10 @@ async function issueEmployeePasswordSlip() {
   try { w=window.open('', '_blank', `popup=yes,width=${ww},height=${wh},left=${Math.max(0,Math.round((sw-ww)/2))},top=${Math.max(0,Math.round((sh-wh)/2))},scrollbars=yes,resizable=yes`); } catch(_) { w=null; }
   if(!w || !w.document){ showNotif('ポップアップがブロックされました。このサイトのポップアップを許可してから、もう一度押してください（パスワードは変わっていません）','error'); return; }
   try { w.opener=null; w.document.open(); w.document.write('<!DOCTYPE html><meta charset="UTF-8"><title>発行中</title><p style="font-family:sans-serif;padding:24px">パスワードを発行しています…</p>'); w.document.close(); } catch(_) {}
-  const pw=generateInitialPassword(); const h=Auth.hashPw(pw);
+  const pw=generateInitialPassword();
   showLoading('パスワードを発行中...');
   try {
-    await DB.patch('employees', {pw_hash:h, updated_at:new Date().toISOString()}, `?id=eq.${encodeURIComponent(e.id)}`);
+    await DB.patch('employees', {password:pw, updated_at:new Date().toISOString()}, `?id=eq.${encodeURIComponent(e.id)}`);
   } catch(err) {
     hideLoading();
     try { w.close(); } catch(_) {}
@@ -5887,7 +5907,7 @@ async function issueEmployeePasswordSlip() {
     return;
   }
   hideLoading();
-  e.pwHash=h;
+  e.pwDefault=false;
   ['edit-emp-pw','edit-emp-pw2'].forEach(k=>{ const el=document.getElementById(k); if(el) el.value=''; });
   Security.log('PW_SLIP_ISSUE', e.id); // パスワード自体は記録しない
   try {
@@ -5899,6 +5919,100 @@ async function issueEmployeePasswordSlip() {
     showPwListModal([{id:e.id, name:e.name, facilityId:e.facilityId, pw}]);
     showNotif('用紙のウィンドウが閉じられたため、この画面に表示しました','error');
   }
+}
+
+/* ================================================================
+   ver.9.5.0 監査ログ（管理者のみ。中継サーバーでも管理者かどうかを確かめる）
+================================================================ */
+const AUDIT_ACTION = { LOGIN_OK:'ログイン', LOGIN_FAIL:'ログイン失敗', LOGIN_LOCKED:'ロック中のログイン', LOGOUT:'ログアウト', LOCK_CLEAR:'ロックを解除',
+  PASSWORD_UPGRADE:'パスワードを新しい方式へ切り替え（自動）', DENIED:'権限のない操作を拒否', INSERT:'追加', UPDATE:'変更', DELETE:'削除' };
+const AUDIT_TABLE = { employees:'従業員', admin_users:'管理者', facilities:'施設', employee_facilities:'兼務施設', facility_activities:'個別項目',
+  shifts:'シフト', shift_requests:'申請', shift_activities:'個別項目の記録', login_attempts:'ログイン' };
+const AUDIT_COL = { name:'名前', date:'日付', start_time:'開始', end_time:'終了', status:'状態', is_annual:'年休', is_offduty:'空き番', facility_id:'施設', emp_id:'従業員番号',
+  publish_status:'公開状態', published_at:'公開日時', deleted_at:'削除・取り消し日時', break_minutes:'休憩（分）', break_start:'休憩開始', break_end:'休憩終了', breaks:'休憩', actual_start:'実績開始', actual_end:'実績終了',
+  actual_confirmed:'実績確定', actual_confirmed_at:'実績確定日時', auto_closed_at:'一斉確定の処理日時', hire_date:'入社日', weekly_work_days:'週の勤務日数', leave_override_days:'年休の手動調整', leave_years:'年休設定', leave_history:'年休履歴',
+  role:'役職', job_items:'職種', amount:'単価', request_deadlines:'申請の締め切り', staffing_rule:'必要人数', staff_display:'並び順', closed_weekdays:'定休日', password:'パスワード', id:'ID', ym:'年月', note:'内容', reason:'理由', method:'操作', table:'表', action:'操作', locked:'ロック' };
+const AUDIT_VAL = { pending:'申請中', confirmed:'確定', rejected:'非採用', offduty:'空き番', draft:'仮確定', published:'確定', reopened:'確定解除中', true:'はい', false:'いいえ' };
+let _auditRows=[];
+function auditActionLabel(a) { return AUDIT_ACTION[a] || (/^OUTPUT_PRINT/.test(a)?'印刷・PDF':(/^OUTPUT_IMPORT/.test(a)?'取り込み':(/^OUTPUT_/.test(a)?'ファイルに出力':a))); }
+function auditWho(r) {
+  if(r.actor_role==='system') return 'システム（Supabaseの画面など）';
+  const nm = r.actor_name || (r.actor_role==='staff' ? AppState.employees.find(e=>e.id===r.actor_id)?.name : AppState.adminUsers.find(a=>a.id===r.actor_id)?.name) || '';
+  return `${r.actor_role==='admin'?'管理者':'スタッフ'}：${nm?`${nm}（${r.actor_id}）`:r.actor_id}`;
+}
+function auditTarget(r) {
+  const e = r.emp_id ? AppState.employees.find(x=>x.id===r.emp_id) : null;
+  const dv = r.detail?.date; const d = typeof dv==='string' ? dv : (dv?.new || dv?.old || '');
+  return [AUDIT_TABLE[r.target]||r.target, r.emp_id?`${e?.name||''}（${r.emp_id}）`:(r.target_id||''), d].filter(Boolean).join(' ');
+}
+function auditVal(v) {
+  if(v==null || v==='') return 'なし';
+  if(typeof v==='object') return JSON.stringify(v).slice(0,120);
+  if(typeof v==='string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleString('ja-JP');
+  return AUDIT_VAL[String(v)] || (AppState.facilities.find(f=>f.id===v)?.name) || String(v).slice(0,120);
+}
+function auditDetail(r) {
+  return Object.entries(r.detail||{}).filter(([k])=>!['id','emp_id','ym','created_at'].includes(k) && !(k==='date' && typeof r.detail.date==='string')).map(([k,v])=>{
+    const n=AUDIT_COL[k]||k;
+    if(v && typeof v==='object' && 'old' in v && 'new' in v) return `${n}：${auditVal(v.old)} → ${auditVal(v.new)}`;
+    if(v && typeof v==='object' && 'new' in v) return `${n}：${auditVal(v.new)}`;
+    if(v && typeof v==='object' && 'old' in v) return `${n}：${auditVal(v.old)}`;
+    return `${n}：${auditVal(v)}`;
+  }).join('、');
+}
+function initAuditTab() {
+  if(!Auth.requireAdmin()) return;
+  const t=new Date(), f=new Date(); f.setDate(f.getDate()-6);
+  if(!document.getElementById('audit-from').value) document.getElementById('audit-from').value=fmtDate(f);
+  if(!document.getElementById('audit-to').value) document.getElementById('audit-to').value=fmtDate(t);
+  loadAuditLocks(); loadAuditLogs(false);
+}
+async function loadAuditLocks() {
+  const box=document.getElementById('audit-locks');
+  try {
+    const rows=await DB.action('lock_list');
+    if(!rows.length){ box.textContent='現在、止まっている人はいません'; return; }
+    const E=Security.escapeHtml;
+    box.innerHTML=rows.map((r,i)=>{ const nm=(r.role==='admin'?AppState.adminUsers:AppState.employees).find(x=>x.id===r.login_id)?.name||'登録のないID';
+      return `<div style="display:flex;gap:12px;align-items:center;padding:4px 0;flex-wrap:wrap"><span>${r.role==='admin'?'管理者':'スタッフ'}：${E(nm)}（${E(r.login_id)}）　${E(new Date(r.locked_until).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}))} まで</span><button class="btn btn-outline btn-sm" data-i="${i}">解除する</button></div>`; }).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{ const r=rows[Number(b.dataset.i)]; b.disabled=true;
+      try { await DB.action('lock_clear',{role:r.role,id:r.login_id}); showNotif('ログインできるようにしました','success'); loadAuditLocks(); } catch(err){ b.disabled=false; showNotif(err.message,'error'); } });
+  } catch(err) { box.textContent=err.message; }
+}
+function auditQuery() {
+  return { from:document.getElementById('audit-from').value, to:document.getElementById('audit-to').value,
+    group:document.getElementById('audit-group').value, person:document.getElementById('audit-person').value };
+}
+async function loadAuditLogs(more) {
+  if(!Auth.requireAdmin()) return;
+  const tb=document.getElementById('audit-tbody');
+  showLoading('監査ログを読み込み中...');
+  try {
+    const rows=await DB.action('audit_list', {...auditQuery(), limit:100, before: more ? _auditRows[_auditRows.length-1]?.id : null});
+    _auditRows = more ? _auditRows.concat(rows) : rows;
+    const E=Security.escapeHtml;
+    tb.innerHTML=_auditRows.map(r=>`<tr${r.result!=='ok'?' style="background:#fef2f2"':''}><td style="white-space:nowrap">${E(new Date(r.at).toLocaleString('ja-JP'))}</td><td>${E(auditWho(r))}</td><td style="white-space:nowrap${r.result!=='ok'?';color:#b91c1c;font-weight:600':''}">${E(auditActionLabel(r.action))}</td><td>${E(auditTarget(r))}</td><td style="font-size:12px;max-width:520px;word-break:break-word">${E(auditDetail(r))}</td></tr>`).join('')
+      || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px">該当する記録はありません</td></tr>';
+    document.getElementById('audit-more').style.display = rows.length===100 ? '' : 'none';
+  } catch(err) { showNotif(err.message,'error'); }
+  finally { hideLoading(); }
+}
+async function exportAuditExcel() {
+  if(!Auth.requireAdmin()) return;
+  if(typeof XLSX==='undefined'){ showNotif('Excel出力ライブラリの読み込みに失敗しました。ネットワーク接続を確認してください','error'); return; }
+  const q=auditQuery(); let all=[], before=null, cut=false;
+  showLoading('監査ログを出力中...');
+  try {
+    for(;;){ const rows=await DB.action('audit_list',{...q, limit:1000, before}); all=all.concat(rows); if(rows.length<1000) break; before=rows[rows.length-1].id; if(all.length>=20000){ cut=true; break; } }
+    if(!all.length){ showNotif('出力する記録がありません','error'); return; }
+    const ws=XLSX.utils.aoa_to_sheet([['日時','操作した人','操作','対象','内容','結果'], ...all.map(r=>[new Date(r.at).toLocaleString('ja-JP'), auditWho(r), auditActionLabel(r.action), auditTarget(r), auditDetail(r), r.result==='ok'?'':(r.result==='denied'?'拒否':'失敗')])]);
+    ws['!cols']=[{wch:20},{wch:24},{wch:22},{wch:32},{wch:80},{wch:8}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '監査ログ');
+    XLSX.writeFile(wb, `監査ログ_${q.from||''}_${q.to||''}.xlsx`);
+    Security.log('EXPORT_AUDIT', `${q.from}〜${q.to} ${all.length}件`);
+    showNotif(cut?'2万件で区切って保存しました。期間を短くして、残りを保存してください':'Excelで保存しました', cut?'error':'success');
+  } catch(err) { showNotif(err.message,'error'); }
+  finally { hideLoading(); }
 }
 
 /* ================================================================
