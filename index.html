@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.6.0</title>
+<title>シフト管理システム ver.9.7.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -765,6 +765,21 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 }
 @media(max-width:480px){.lp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-used{gap:8px}}
 @media(prefers-reduced-motion:reduce){.lp-pulse{animation:none}}
+/* ver.9.7.0 シフト表の複数選択・番号の振り直し */
+#bulk-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;display:none;align-items:center;gap:8px 10px;flex-wrap:wrap;justify-content:center;padding:10px 16px;background:var(--primary);color:#fff;border-radius:16px;box-shadow:var(--shadow-lg);font-size:13px;width:max-content;max-width:calc(100vw - 24px)}
+#bulk-bar.on{display:flex}
+#bulk-bar .btn-outline{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+#bulk-bar small{color:#cbd5e1;font-size:12px}
+#bulk-sel-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bulk-on #shift-view-area td[data-bk]{user-select:none}
+.bulk-on #shift-view-area .name-cell,.bulk-on #shift-view-area th.date-col{cursor:pointer}
+.bulk-on #shift-view-area td[data-bk].bk-lock{cursor:not-allowed!important;opacity:.45}
+#shift-view-area td[data-bk].bk-sel{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)!important}
+.bulk-on #shift-view-area{padding-bottom:70px}
+.bulk-wd{display:flex;flex-wrap:wrap;gap:6px 12px}
+#rn-table input{width:100%;min-width:130px}
+#rn-table input[aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
+#rn-table small{color:var(--danger);display:block}
 </style>
 </head>
 <body>
@@ -791,7 +806,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.6.0</p>
+      <p>Shift Management System ver.9.7.1</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -906,15 +921,12 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
           </div>
           <div style="margin-left:auto" class="toolbar-group toolbar-actions">
             <!-- ver.8.0.0 No.13: 月次確定 → 一斉確定（表示中の期間の仮確定をまとめてスタッフに公開） -->
+            <button type="button" class="btn btn-outline btn-sm" id="bulk-sel-btn" aria-pressed="false" onclick="toggleBulkSelect()" title="マスを複数選んで、まとめて仮確定します（月・週表示）">複数選択</button>
             <button class="btn btn-success btn-sm" id="month-close-btn" onclick="publishPeriodShifts()" title="表示中の期間の仮確定をまとめて確定し、スタッフ画面に公開します">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg>
               <span id="month-close-btn-label">一斉確定</span>
             </button>
             <button class="btn btn-outline btn-sm" id="publish-undo-btn" onclick="undoLastPublish()" style="display:none" title="直前の一斉確定を取り消し、仮確定・申請中の状態に戻します">一斉確定を取り消す</button>
-            <button class="btn btn-outline btn-sm" onclick="openDeadlineModal()" title="申請の締め切り日時を施設ごとに設定します">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              締め切り
-            </button>
             <button class="btn btn-outline btn-sm" onclick="openPrintModal()" title="シフト表をA3横／A4横で印刷・PDF保存します（別ウィンドウで開きます）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               PDF出力
@@ -1025,6 +1037,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
           <button class="btn btn-outline" onclick="exportLeaveLedgerExcel()" title="本日時点の残・付与ごとの台帳・取得日をエクセルで出力します">年休管理簿（Excel）</button>
           <button class="btn btn-primary" onclick="openImportModal()">従業員データインポート</button>
           <button class="btn btn-outline" onclick="openAddEmployeeModal()">手動追加</button>
+          <button class="btn btn-outline" onclick="openRenumberModal()" title="従業員番号を変更し、シフト・申請・年休の記録を新しい番号へ引き継ぎます">番号の振り直し</button>
           <button class="btn btn-outline" onclick="openPwReissueModal()" title="スタッフの初期パスワードを推測できないものに発行し直し、配布用の一覧をExcelで出力します">初期パスワード発行</button>
         </div>
       </div>
@@ -1061,8 +1074,8 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
     <!-- ==== SETTINGS ==== -->
     <div id="tab-settings" class="tab-panel">
       <h1 class="page-title">設定マスタ</h1>
-      <p class="page-sub">施設の追加・管理を行います</p>
-      <div class="card" style="max-width:600px">
+      <p class="page-sub">施設の追加・管理と、申請の締め切りの登録を行います</p>
+      <div class="card" style="max-width:1040px">
         <div class="card-header">
           <h2>施設一覧</h2>
           <div style="display:flex;align-items:center;gap:12px">
@@ -1074,7 +1087,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </div>
         <div class="gantt-container">
           <table class="data-table">
-            <thead><tr><th>ID</th><th>施設名</th><th>登録日</th><th>スタッフ数</th><th>操作</th></tr></thead>
+            <thead><tr><th>ID</th><th>施設名</th><th>登録日</th><th>スタッフ数</th><th>申請の締め切り</th><th>操作</th></tr></thead>
             <tbody id="facility-tbody"></tbody>
           </table>
         </div>
@@ -1780,6 +1793,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
           </select></div>
         <div><label for="dl-label">呼称（自動入力・修正できます）</label><input type="text" id="dl-label" maxlength="40" style="width:100%" oninput="sanitizeInput(this);AppState.dlLabelTouched=this.value.trim()!==''"></div>
         <div><label for="dl-at">締め切り日時</label><input type="datetime-local" id="dl-at" style="width:100%"></div>
+        <div class="full" id="dl-all-wrap"><label class="check-wrap" style="display:flex"><input type="checkbox" id="dl-all"> すべての施設に同じ締め切りを追加する（兼務の人は、締め切りのない施設には申請できてしまいます）</label></div>
         <div class="full" id="dl-reopen-wrap" style="display:none">
           <label>追加募集の日（締め切り後もこの日だけ受け付けます）</label>
           <div style="display:flex;gap:8px;align-items:center"><input type="date" id="dl-reopen-date"><button type="button" class="btn btn-outline btn-sm" onclick="addDeadlineReopenDate()">日を追加</button></div>
@@ -1801,6 +1815,49 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 </div>
 
 <!-- ver.7.8.0 No.9: 印刷・PDF出力 -->
+<!-- ver.9.7.0: シフト表の複数選択（まとめて仮確定） -->
+<div id="bulk-bar" role="region" aria-label="複数選択"><span id="bulk-count" aria-live="polite"></span>
+  <button type="button" class="btn btn-outline btn-sm" onclick="bulkSelectRequests()">希望をすべて選ぶ</button>
+  <button type="button" class="btn btn-success btn-sm" id="bulk-req-btn" onclick="bulkConfirmRequests()">希望どおり仮確定</button>
+  <button type="button" class="btn btn-primary btn-sm" id="bulk-time-btn" onclick="openBulkTimeModal()">時間を入れて仮確定</button>
+  <button type="button" class="btn btn-outline btn-sm" onclick="bulkClear()">選択を解除</button>
+  <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkSelect(false)">終了</button>
+</div>
+<div class="modal-overlay" id="modal-bulk-time"><div class="modal" style="width:480px">
+  <div class="modal-header"><h3>時間を入れて仮確定</h3><button class="modal-close" aria-label="閉じる" onclick="closeModal('modal-bulk-time')">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px">
+      <div><label for="bulk-start" style="font-size:12px">開始</label><select id="bulk-start" style="width:100%" onchange="syncBulkTime()"></select></div>
+      <div><label for="bulk-end" style="font-size:12px">終了</label><select id="bulk-end" style="width:100%" onchange="syncBulkTime()"></select></div>
+    </div>
+    <div style="font-size:12px;margin-bottom:4px">入れる曜日（選んだマスのうち、チェックした曜日だけに入れます）</div>
+    <div class="bulk-wd" id="bulk-wd"></div>
+    <div id="bulk-time-info" style="margin-top:14px;font-size:13px" aria-live="polite"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-bulk-time')">キャンセル</button><button class="btn btn-primary" id="bulk-time-save" onclick="saveBulkTime()">仮確定で保存</button></div>
+</div></div>
+<div class="modal-overlay" id="modal-bulk-result"><div class="modal" style="width:480px">
+  <div class="modal-header"><h3>仮確定の結果</h3><button class="modal-close" aria-label="閉じる" onclick="closeModal('modal-bulk-result')">✕</button></div>
+  <div class="modal-body" id="bulk-result" style="font-size:13px"></div>
+  <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-bulk-result')">閉じる</button></div>
+</div></div>
+<!-- ver.9.7.0: 従業員番号の振り直し -->
+<div class="modal-overlay" id="modal-renumber"><div class="modal" style="width:760px">
+  <div class="modal-header"><h3>従業員番号の振り直し</h3><button class="modal-close" aria-label="閉じる" onclick="closeModal('modal-renumber')">✕</button></div>
+  <div class="modal-body">
+    <p style="font-size:13px;margin-bottom:10px">変えたい人だけ、新しい番号を入れてください。シフト・申請・年休の記録は、新しい番号へ引き継がれます。<b>スタッフのログイン番号も変わります</b>（パスワードはそのままです）。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px;font-size:12px">
+      <div><label for="rn-facility">施設</label><br><select id="rn-facility" onchange="renderRenumber()"></select></div>
+      <div><label for="rn-start">連番の最初の番号</label><br><input type="text" id="rn-start" maxlength="20" placeholder="例：A001" style="width:130px"></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fillRenumberSeq()">表示中の人に連番を入れる</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearRenumber()">入力をすべて消す</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">エクセルの1列をコピーして「新しい番号」の欄に貼り付けると、下の人へ順に入ります。</p>
+    <div style="overflow-x:auto"><table class="data-table" id="rn-table"><thead><tr><th>今の番号</th><th>氏名</th><th>新しい番号</th></tr></thead><tbody id="rn-tbody"></tbody></table></div>
+  </div>
+  <div class="modal-footer"><span id="rn-count" style="margin-right:auto;font-size:13px" aria-live="polite"></span><button class="btn btn-outline" onclick="closeModal('modal-renumber')">キャンセル</button><button class="btn btn-primary" id="rn-save" onclick="saveRenumber()">番号を変更する</button></div>
+</div></div>
+
 <!-- ver.8.7.0 ③: 複数の時間帯を選んでいる間に出る操作バー -->
 <div id="cell-multi-bar" role="region" aria-label="複数選択">
   <span id="cell-multi-count"></span>
@@ -1908,7 +1965,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.6.0';
+const APP_VERSION = '9.7.1';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -3326,6 +3383,7 @@ function showTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('tab-'+name)?.classList.add('active');
+  if(name!=='shift' && BulkSel.on){ BulkSel.on=false; BulkSel.keys.clear(); document.body.classList.remove('bulk-on'); document.getElementById('bulk-bar').classList.remove('on'); }
   if(name!=='shift' && CellSel.ranges.length) cellSelClear(); // ver.8.7.0 ③: 別の画面へ移ったら複数選択を解除
   document.querySelectorAll(`.nav-item[onclick="showTab('${name}')"]`).forEach(n=>n.classList.add('active'));
   Security.log('TAB',name);
@@ -3876,11 +3934,12 @@ function renderFacilityTable() {
     const nameCell = (f.deletedAt ? `${Security.escapeHtml(f.name)} <span class="badge badge-gray" style="font-size:9px">無効化済み</span>` : Security.escapeHtml(f.name)) + closedTxt;
     const actionsCell = f.deletedAt
       ? `<button class="btn btn-outline btn-sm" onclick="restoreFacility('${Security.escapeHtml(f.id)}')">復元</button> <button class="btn btn-danger-outline btn-sm" onclick="openPurgeFacilityModal('${Security.escapeHtml(f.id)}')" title="データベースから完全に削除します（元に戻せません）">完全に削除</button>`
-      : `<button class="btn btn-outline btn-sm" onclick="openEditFacilityModal('${Security.escapeHtml(f.id)}')">編集</button> <button class="btn btn-outline btn-sm" onclick="openFacilityActivitiesModal('${Security.escapeHtml(f.id)}')">個別項目</button> <button class="btn btn-outline btn-sm" onclick="deleteFacility('${Security.escapeHtml(f.id)}')" title="一覧・タブから非表示にします（記録は残ります）">無効化</button>`;
+      : `<button class="btn btn-outline btn-sm" onclick="openEditFacilityModal('${Security.escapeHtml(f.id)}')">編集</button> <button class="btn btn-outline btn-sm" onclick="openDeadlineModal('${Security.escapeHtml(f.id)}')" title="この施設の申請の締め切りを登録・変更します">締め切り</button> <button class="btn btn-outline btn-sm" onclick="openFacilityActivitiesModal('${Security.escapeHtml(f.id)}')">個別項目</button> <button class="btn btn-outline btn-sm" onclick="deleteFacility('${Security.escapeHtml(f.id)}')" title="一覧・タブから非表示にします（記録は残ります）">無効化</button>`;
     tr.innerHTML = `<td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted)">${i+1}</td>
       <td style="font-weight:500">${nameCell}</td>
       <td style="color:var(--text-secondary)">${f.createdAt}</td>
       <td><span class="badge badge-blue">${cnt}名</span></td>
+      <td>${f.deletedAt?'':facilityDeadlineCell(f)}</td>
       <td style="white-space:nowrap">${actionsCell}</td>`;
     tbody.appendChild(tr);
   });
@@ -6131,7 +6190,7 @@ async function issueEmployeePasswordSlip() {
 /* ================================================================
    ver.9.5.0 監査ログ（管理者のみ。中継サーバーでも管理者かどうかを確かめる）
 ================================================================ */
-const AUDIT_ACTION = { LOGIN_OK:'ログイン', LOGIN_FAIL:'ログイン失敗', LOGIN_LOCKED:'ロック中のログイン', LOGOUT:'ログアウト', LOCK_CLEAR:'ロックを解除',
+const AUDIT_ACTION = { LOGIN_OK:'ログイン', LOGIN_FAIL:'ログイン失敗', LOGIN_LOCKED:'ロック中のログイン', LOGOUT:'ログアウト', LOCK_CLEAR:'ロックを解除', RENUMBER:'従業員番号を変更',
   PASSWORD_UPGRADE:'パスワードを新しい方式へ切り替え（自動）', DENIED:'権限のない操作を拒否', INSERT:'追加', UPDATE:'変更', DELETE:'削除' };
 const AUDIT_TABLE = { employees:'従業員', admin_users:'管理者', facilities:'施設', employee_facilities:'兼務施設', facility_activities:'個別項目',
   shifts:'シフト', shift_requests:'申請', shift_activities:'個別項目の記録', login_attempts:'ログイン' };
@@ -6220,6 +6279,219 @@ async function exportAuditExcel() {
     showNotif(cut?'2万件で区切って保存しました。期間を短くして、残りを保存してください':'Excelで保存しました', cut?'error':'success');
   } catch(err) { showNotif(err.message,'error'); }
   finally { hideLoading(); }
+}
+
+/* ================================================================
+   ver.9.7.0 シフト表の複数選択（月・週表示）
+   ・「複数選択」を押している間は、マスを押すと選択になる（名前＝1行、日付＝1列、Shift＝範囲）
+   ・希望どおり仮確定：申請中の希望がある未登録のマスだけを、希望の時間で保存する
+   ・時間を入れて仮確定：選んだマスへ同じ時間を入れる（アプリを使えない人など）
+   ・確定済み・確定解除中は選べない。保存の直前に最新のシフトを読み直して、もう一度確かめる
+================================================================ */
+const BulkSel = { on:false, keys:new Set(), last:null, ctx:'' };
+const bulkCtx = () => `${AppState.currentFacilityId}|${document.getElementById('shift-month')?.value}`;
+const bulkCells = () => [...document.querySelectorAll('#shift-view-area td[data-bk]')];
+function bulkKind(key) {
+  const [empId,ds]=key.split('|'), sh=getShiftsFor(AppState.currentFacilityId, ds.slice(0,7)).find(s=>s.empId===empId&&s.date===ds);
+  if(sh) return sh.publishStatus==='draft' ? 'draft' : 'lock';
+  const r=getRequestFor(empId,ds);
+  return r && r.status==='pending' && (!r.facilityId || r.facilityId===AppState.currentFacilityId) ? 'req' : 'empty';
+}
+function toggleBulkSelect(on) {
+  if(!Auth.requireAdmin()) return;
+  BulkSel.on = on ?? !BulkSel.on; BulkSel.keys.clear(); BulkSel.last=null;
+  bulkPaint();
+}
+function bulkClear() { BulkSel.keys.clear(); BulkSel.last=null; bulkPaint(); }
+function bulkPaint() {
+  const usable=['month','week'].includes(AppState.currentShiftView) && AppState.currentUser?.role==='admin' && !!document.getElementById('tab-shift')?.classList.contains('active');
+  const on=BulkSel.on && usable, btn=document.getElementById('bulk-sel-btn');
+  if(btn){ btn.style.display=['month','week'].includes(AppState.currentShiftView)?'':'none'; btn.classList.toggle('on',on); btn.setAttribute('aria-pressed',String(on)); }
+  document.body.classList.toggle('bulk-on',on);
+  document.getElementById('bulk-bar').classList.toggle('on',on);
+  if(!on) { if(!usable){ BulkSel.on=false; BulkSel.keys.clear(); } bulkCells().forEach(td=>td.classList.remove('bk-sel','bk-lock')); return; }
+  if(BulkSel.ctx!==bulkCtx()){ BulkSel.keys.clear(); BulkSel.ctx=bulkCtx(); }
+  const cells=bulkCells(), shown=new Set(cells.map(td=>td.dataset.bk));
+  [...BulkSel.keys].forEach(k=>{ if(!shown.has(k) || bulkKind(k)==='lock') BulkSel.keys.delete(k); }); // 見えていないマスは選択に残さない
+  cells.forEach(td=>{ td.classList.toggle('bk-sel',BulkSel.keys.has(td.dataset.bk)); td.classList.toggle('bk-lock',bulkKind(td.dataset.bk)==='lock'); });
+  const n=BulkSel.keys.size, rq=[...BulkSel.keys].filter(k=>bulkKind(k)==='req').length, ppl=new Set([...BulkSel.keys].map(k=>k.split('|')[0])).size;
+  document.getElementById('bulk-count').innerHTML = n ? `<b>${n}件</b>を選択中（${ppl}人）` : 'マスを押して選択 <small>名前＝1行、日付＝1列</small>';
+  const rb=document.getElementById('bulk-req-btn'); rb.disabled=!rq; rb.textContent=`希望どおり仮確定${rq?`（${rq}件）`:''}`;
+  document.getElementById('bulk-time-btn').disabled=!n;
+}
+function bulkToggleKeys(keys) { // 全部選択済みなら外し、そうでなければ足す
+  const ok=keys.filter(k=>bulkKind(k)!=='lock');
+  if(!ok.length){ showNotif('確定済みのため選べません。直すときは「確定解除」してください','error'); return; }
+  const all=ok.every(k=>BulkSel.keys.has(k)); ok.forEach(k=>all?BulkSel.keys.delete(k):BulkSel.keys.add(k));
+}
+function bulkSelectRequests() {
+  const ks=bulkCells().map(td=>td.dataset.bk).filter(k=>bulkKind(k)==='req');
+  if(!ks.length){ showNotif('表示中の期間に、仮確定していない希望はありません'); return; }
+  ks.forEach(k=>BulkSel.keys.add(k)); bulkPaint();
+}
+document.addEventListener('click', e=>{
+  if(!BulkSel.on || !e.target.closest?.('#shift-view-area table')) return;
+  const td=e.target.closest('td[data-bk]'), name=e.target.closest('td.name-cell'), th=e.target.closest('th.date-col');
+  if(!td && !name && !th) return;
+  e.preventDefault(); e.stopPropagation();
+  if(td){
+    const rows=[...document.querySelectorAll('#shift-view-area tr.gantt-row')], pos=[rows.indexOf(td.parentElement), td.cellIndex];
+    const from=BulkSel.last && rows.findIndex(r=>r.dataset.emp===BulkSel.last.emp);
+    if(e.shiftKey && BulkSel.last && from>=0){
+      const [r1,r2]=[from,pos[0]].sort((a,b)=>a-b), [c1,c2]=[BulkSel.last.col,pos[1]].sort((a,b)=>a-b);
+      rows.slice(r1,r2+1).forEach(r=>[...r.cells].slice(c1,c2+1).forEach(c=>{ if(c.dataset.bk && bulkKind(c.dataset.bk)!=='lock') BulkSel.keys.add(c.dataset.bk); }));
+    } else { bulkToggleKeys([td.dataset.bk]); BulkSel.last={emp:td.parentElement.dataset.emp, col:pos[1]}; }
+  } else if(name) bulkToggleKeys([...name.parentElement.querySelectorAll('td[data-bk]')].map(c=>c.dataset.bk));
+  else bulkToggleKeys([...document.querySelectorAll('#shift-view-area tr.gantt-row')].map(r=>r.cells[th.cellIndex]?.dataset.bk).filter(Boolean));
+  bulkPaint();
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && BulkSel.on && !document.querySelector('.modal-overlay.open')) (BulkSel.keys.size ? bulkClear() : toggleBulkSelect(false)); });
+async function bulkConfirmRequests() {
+  const ks=[...BulkSel.keys].filter(k=>bulkKind(k)==='req'); if(!ks.length) return;
+  const an=ks.filter(k=>getRequestFor(...k.split('|'))?.isAnnual).length;
+  if(!confirm(`選んだ希望 ${ks.length}件${an?`（うち年休 ${an}件）`:''}を、希望どおりの内容で仮確定しますか？\nスタッフには「一斉確定」するまで公開されません。`)) return;
+  await saveBulkDrafts(ks.map(k=>{ const [empId,ds]=k.split('|'); return {empId,ds,fromReq:true}; }));
+}
+function openBulkTimeModal() {
+  if(!BulkSel.keys.size) return;
+  populateTimeSel('bulk-start','09:00'); populateTimeSel('bulk-end','17:00');
+  const ds=[...BulkSel.keys].map(k=>new Date(k.split('|')[1]+'T00:00:00').getDay());
+  document.getElementById('bulk-wd').innerHTML=[1,2,3,4,5,6,0].filter(w=>ds.includes(w)).map(w=>`<label class="check-wrap"><input type="checkbox" value="${w}" checked onchange="syncBulkTime()"> ${'日月火水木金土'[w]}</label>`).join('');
+  syncBulkTime(); openModal('modal-bulk-time');
+}
+function bulkTimeTargets() {
+  const wd=new Set([...document.querySelectorAll('#bulk-wd input:checked')].map(i=>Number(i.value)));
+  return [...BulkSel.keys].filter(k=>wd.has(new Date(k.split('|')[1]+'T00:00:00').getDay()));
+}
+function syncBulkTime() {
+  const st=document.getElementById('bulk-start').value, en=document.getElementById('bulk-end').value, ks=bulkTimeTargets();
+  const people=new Set(ks.map(k=>k.split('|')[0])), over=ks.filter(k=>bulkKind(k)==='draft').length;
+  const diff=ks.filter(k=>{ const r=bulkKind(k)==='req'&&getRequestFor(...k.split('|')); return r&&(r.isAnnual||r.start!==st||r.end!==en); }).length;
+  const bad=st>=en;
+  document.getElementById('bulk-time-info').innerHTML = bad ? '<span style="color:var(--danger)">終了は開始より後にしてください</span>'
+    : `<b>${people.size}人・${ks.length}件</b>に ${st}〜${en}（休憩 ${calcAutoBreakMinutes(calcWorkMinutes(st,en))}分）を入れます。`
+      + (over?`<br>・${over}件は、すでにある仮確定を書き換えます`:'') + (diff?`<br>・${diff}件は、本人の希望と内容が違います`:'');
+  document.getElementById('bulk-time-save').disabled = bad || !ks.length;
+}
+async function saveBulkTime() {
+  const start=document.getElementById('bulk-start').value, end=document.getElementById('bulk-end').value, ks=bulkTimeTargets();
+  if(start>=end || !ks.length) return;
+  closeModal('modal-bulk-time');
+  await saveBulkDrafts(ks.map(k=>{ const [empId,ds]=k.split('|'); return {empId,ds,start,end}; }));
+}
+async function saveBulkDrafts(items) {
+  if(!Auth.requireAdmin()) return;
+  const fid=AppState.currentFacilityId, ym=document.getElementById('shift-month').value, skip=[]; let ok=0, failed=null;
+  showLoading(`仮確定で保存中...（${items.length}件）`);
+  try {
+    const [other]=await Promise.all([DB.get('shifts', `?ym=eq.${encodeURIComponent(ym)}&facility_id=neq.${encodeURIComponent(fid)}`), loadShiftsForMonth(fid,ym), loadRequestsForMonth(ym)]);
+    const ins=[], upd=[];
+    items.forEach(it=>{
+      const no=why=>skip.push({...it,why}), key=`${it.empId}|${it.ds}`, kind=bulkKind(key), req=getRequestFor(it.empId,it.ds);
+      if(kind==='lock') return no('確定済み');
+      if(it.fromReq && kind!=='req') return no(kind==='draft'?'すでに仮確定あり':'希望が取り消されています');
+      const start=it.fromReq?req.start:it.start, end=it.fromReq?req.end:it.end, isAnnual=!!(it.fromReq&&req.isAnnual);
+      if(!isAnnual && !(start<end)) return no('希望の時間が正しくありません');
+      const hit=(other||[]).find(o=>o.emp_id===it.empId && o.date===it.ds && !o.is_offduty && (isAnnual||o.is_annual||(o.start_time<end && o.end_time>start)));
+      if(hit) return no(`${AppState.facilities.find(f=>f.id===hit.facility_id)?.name||'他施設'}の${hit.is_annual?'年休':`${hit.start_time}〜${hit.end_time}`}と重なっています`);
+      const cur=getShiftsFor(fid,ym).find(s=>s.empId===it.empId&&s.date===it.ds);
+      if(cur && getShiftActivitiesFor(fid,ym).some(a=>a.shiftId===cur.id && (a.start<start||a.end>end))) return no('業務（個別項目）が勤務時間の外に出てしまいます');
+      const row={ emp_id:it.empId, facility_id:fid, date:it.ds, ym, start_time:start, end_time:end, is_annual:isAnnual, is_offduty:false,
+        break_minutes:isAnnual?null:calcAutoBreakMinutes(calcWorkMinutes(start,end)), break_manual:false, break_start:null, break_end:null, breaks:[], publish_status:'draft' };
+      cur ? upd.push({id:cur.id,row}) : ins.push(row);
+    });
+    for(let i=0;i<ins.length;i+=200){ const part=ins.slice(i,i+200); await DB.post('shifts', part); ok+=part.length; }
+    const errs=await runLimited(upd, async u=>{ await DB.patch('shifts', u.row, `?id=eq.${encodeURIComponent(u.id)}&publish_status=eq.draft`); ok++; });
+    if(errs.length) failed=errs[0];
+  } catch(err) { failed=err; }
+  finally {
+    if(failed) Security.log('BULK_DRAFT_ERR', failed.message, 'ERROR');
+    await Promise.all([loadShiftsForMonth(fid,ym), loadShiftActivitiesForMonth(fid,ym)]).catch(()=>{});
+    BulkSel.keys.clear(); renderShiftView(); hideLoading();
+  }
+  Security.log('BULK_DRAFT', `${fid} ${ym} ok:${ok} skip:${skip.length}`);
+  if(!skip.length && !failed){ showNotif(`${ok}件を仮確定しました（「一斉確定」でスタッフに公開されます）`,'success'); return; }
+  const nm=id=>AppState.employees.find(e=>e.id===id)?.name||id;
+  document.getElementById('bulk-result').innerHTML=`<p><b>${ok}件</b>を仮確定しました。</p>`
+    + (failed?`<p style="color:var(--danger);margin-top:8px">${isPublishColumnErr(failed)?PUBLISH_COLUMN_MSG:'通信などの理由で、一部を保存できませんでした。シフト表を確かめて、残りをもう一度選んでください。'}</p>`:'')
+    + (skip.length?`<p style="margin:10px 0 4px">次の${skip.length}件は見送りました。</p><ul style="padding-left:20px">${skip.map(s=>`<li>${Security.escapeHtml(nm(s.empId))}　${fmtMdDow(s.ds)}：${Security.escapeHtml(s.why)}</li>`).join('')}</ul>`:'');
+  openModal('modal-bulk-result');
+}
+
+/* ================================================================
+   ver.9.7.0 従業員番号の振り直し
+   番号は全部の記録をつなぐ鍵なので、中継サーバー → DBの関数で、関係する表をまとめて（失敗したら全部取り消し）書き換える
+================================================================ */
+let _rnMap={};
+function openRenumberModal() {
+  if(!Auth.requireAdmin()) return;
+  _rnMap={};
+  document.getElementById('rn-facility').innerHTML='<option value="">全施設</option>'+AppState.facilities.filter(f=>!f.deletedAt).map(f=>`<option value="${Security.escapeHtml(f.id)}">${Security.escapeHtml(f.name)}</option>`).join('');
+  document.getElementById('rn-start').value='';
+  renderRenumber(); openModal('modal-renumber');
+}
+function renderRenumber() {
+  const fid=document.getElementById('rn-facility').value, esc=Security.escapeHtml;
+  const list=AppState.employees.filter(e=>!e.deletedAt && (!fid||e.facilityId===fid)).sort((a,b)=>a.id.localeCompare(b.id,'ja',{numeric:true}));
+  document.getElementById('rn-tbody').innerHTML=list.map(e=>`<tr><td>${esc(e.id)}</td><td>${esc(e.name)}</td><td><input type="text" maxlength="20" data-rn="${esc(e.id)}" value="${esc(_rnMap[e.id]||'')}" aria-label="${esc(e.name)}の新しい番号" autocomplete="off"><small></small></td></tr>`).join('') || '<tr><td colspan="3">該当する従業員がいません</td></tr>';
+  checkRenumber();
+}
+function renumberProblems() { // {今の番号: 問題}
+  const ch=Object.entries(_rnMap), moved=new Set(ch.map(c=>c[0])), cnt={}, out={};
+  ch.forEach(([,to])=>cnt[to]=(cnt[to]||0)+1);
+  ch.forEach(([from,to])=>{
+    const holder=AppState.employees.find(e=>e.id===to);
+    if(!/^[A-Za-z0-9_-]{1,20}$/.test(to)) out[from]='半角の英数字・-・_ で20文字まで';
+    else if(cnt[to]>1) out[from]='同じ番号が2人に入っています';
+    else if(holder && !moved.has(to)) out[from]=`${holder.name}さん${holder.deletedAt?'（無効化済み）':''}が使っています`;
+  });
+  return out;
+}
+function checkRenumber() {
+  const bad=renumberProblems(), n=Object.keys(_rnMap).length, nb=Object.keys(bad).length;
+  document.querySelectorAll('#rn-tbody input').forEach(i=>{ const m=bad[i.dataset.rn]||''; i.setAttribute('aria-invalid',String(!!m)); i.nextElementSibling.textContent=m; });
+  document.getElementById('rn-count').textContent = n ? `${n}人の番号を変更${nb?`（${nb}件に問題あり）`:''}` : '';
+  document.getElementById('rn-save').disabled=!n||!!nb;
+}
+function setRenumber(id, v) { v=String(v||'').normalize('NFKC').trim(); if(v && v!==id) _rnMap[id]=v; else delete _rnMap[id]; }
+document.addEventListener('input', e=>{ const i=e.target; if(i.dataset?.rn){ setRenumber(i.dataset.rn, i.value); checkRenumber(); } });
+document.addEventListener('paste', e=>{
+  const i=e.target; if(!i.dataset?.rn) return;
+  const v=(e.clipboardData?.getData('text')||'').replace(/\r?\n$/,'').split(/\r?\n/); if(v.length<2) return;
+  e.preventDefault();
+  const all=[...document.querySelectorAll('#rn-tbody input')], at=all.indexOf(i);
+  v.forEach((t,k)=>{ const el=all[at+k]; if(el){ el.value=t.split('\t')[0].normalize('NFKC').trim(); setRenumber(el.dataset.rn, el.value); } });
+  if(at+v.length>all.length) showNotif(`貼り付けた${v.length}行のうち、${all.length-at}行だけ入れました`,'error');
+  checkRenumber();
+});
+function fillRenumberSeq() {
+  const s=document.getElementById('rn-start').value.normalize('NFKC').trim(), m=s.match(/^(.*?)(\d+)$/);
+  if(!m){ showNotif('数字で終わる番号を入れてください（例：A001）','error'); return; }
+  let n=BigInt(m[2]); document.querySelectorAll('#rn-tbody input').forEach(i=>{ i.value=m[1]+String(n++).padStart(m[2].length,'0'); setRenumber(i.dataset.rn,i.value); });
+  checkRenumber();
+}
+function clearRenumber() { _rnMap={}; renderRenumber(); }
+async function saveRenumber() {
+  if(!Auth.requireAdmin()) return;
+  const list=Object.entries(_rnMap).map(([from,to])=>({from,to})); if(!list.length || Object.keys(renumberProblems()).length) return;
+  if(!confirm(`${list.length}人の従業員番号を変更しますか？\n\n・変更した人は、次から新しい番号でログインします\n・ログイン中のスタッフは、ログインし直しになります\n・完了すると、新旧の対応表をExcelで保存します`)) return;
+  const names=Object.fromEntries(AppState.employees.map(e=>[e.id,e])); showLoading('番号を変更中...');
+  try {
+    await DB.action('renumber', {list});
+    AppState.shifts={}; AppState.shiftActivities={}; AppState.staffRequests=[]; AppState.withdrawnRequests=[]; AppState._leaveUsageMap=null; AppState.leaveMigDirty=null;
+    closeModal('modal-renumber'); _rnMap={};
+    try {
+      const rows=[['旧番号','新番号','氏名','所属施設'],...list.map(x=>[x.from,x.to,names[x.from]?.name||'',AppState.facilities.find(f=>f.id===names[x.from]?.facilityId)?.name||''])];
+      const ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=[{wch:20},{wch:20},{wch:18},{wch:18}];
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'新旧対応表'); XLSX.writeFile(wb,`従業員番号_新旧対応表_${fmtDate(new Date())}.xlsx`);
+    } catch(x){ Security.log('RENUMBER_XLSX_ERR', x.message, 'ERROR'); }
+    await loadAllData(); await loadShiftsAndRequests(document.getElementById('shift-month').value);
+    renderShiftView(); await refreshEmployeeTableWithLeave();
+    showNotif(`${list.length}人の従業員番号を変更しました`,'success');
+  } catch(err) {
+    Security.log('RENUMBER_ERR', err.message, 'ERROR');
+    showNotif(/不正なリクエスト/.test(err.message) ? '中継サーバー（api）が古いため変更できません。ver.9.7.0 に入れ替えてください' : `変更できませんでした（${Security.sanitizeStr(err.message,120)}）。番号は変わっていません`,'error');
+  } finally { hideLoading(); }
 }
 
 /* ================================================================
@@ -7562,9 +7834,24 @@ function toLocalInput(iso) {
   const d=new Date(iso);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
-function openDeadlineModal() {
+// 今月・来月のうち、これから始まる期間で締め切りが無いもの
+function missingDeadlines(f, today=fmtDate(new Date())) {
+  const [y,m]=today.split('-').map(Number), out=[];
+  [0,1].forEach(k=>{
+    const ym=fmtDate(new Date(y,m-1+k,1)).slice(0,7);
+    [['first',`${ym}-01`],['second',`${ym}-16`]].forEach(([period,start])=>{ if(start>today && !(f.requestDeadlines||[]).some(x=>x.ym===ym&&(x.period==='full'||x.period===period))) out.push({ym,period}); });
+  });
+  return out;
+}
+function facilityDeadlineCell(f) {
+  const now=fmtDate(new Date()).slice(0,7), esc=Security.escapeHtml, miss=missingDeadlines(f);
+  const h=(f.requestDeadlines||[]).filter(x=>x.ym>=now).map(x=>{ const st=deadlineState(x); return `<span class="dl-chip ${st}">${esc(x.label)}：${st==='closed'?'締め切り済み':esc(fmtDeadline(x.deadlineAt))+'まで'}</span>`; });
+  if(miss.length) h.push(`<span class="dl-chip soon">未設定：${miss.map(x=>`${Number(x.ym.slice(5))}月${DL_PERIODS[x.period]}`).join('・')}</span>`);
+  return `<div style="display:flex;flex-wrap:wrap;gap:4px">${h.join('')}</div>`;
+}
+function openDeadlineModal(id) {
   if(!Auth.requireAdmin()) return;
-  const fid=AppState.currentFacilityId;
+  const fid=AppState.dlFid=Security.sanitizeStr(id,64); // 設定マスタで選んだ施設（シフト表で表示中の施設とは別）
   if(!fid){ showNotif('施設を選択してください','error'); return; }
   const f=AppState.facilities.find(x=>x.id===fid);
   document.getElementById('dl-modal-title').textContent=`申請の締め切り設定 - ${f?.name||''}`;
@@ -7573,17 +7860,18 @@ function openDeadlineModal() {
   openModal('modal-deadlines');
 }
 function resetDeadlineForm() {
-  const now=new Date();
+  const now=new Date(), miss=missingDeadlines(AppState.facilities.find(f=>f.id===AppState.dlFid)||{})[0]; // 未設定の期間があれば、それを初期値にする
   const nx=new Date(now.getFullYear(), now.getMonth()+1, 1);
-  const ym=`${nx.getFullYear()}-${String(nx.getMonth()+1).padStart(2,'0')}`;
+  const ym=miss?.ym || `${nx.getFullYear()}-${String(nx.getMonth()+1).padStart(2,'0')}`, p0=miss?.period||'first';
   document.getElementById('dl-edit-id').value='';
   document.getElementById('dl-ym').value=ym;
-  document.getElementById('dl-period').value='first';
+  document.getElementById('dl-period').value=p0;
   AppState.dlLabelTouched=false;
   AppState.dlReopen=[];
-  document.getElementById('dl-label').value=autoDeadlineLabel(ym,'first');
-  document.getElementById('dl-at').value=defaultDeadlineAt(ym,'first');
+  document.getElementById('dl-label').value=autoDeadlineLabel(ym,p0);
+  document.getElementById('dl-at').value=defaultDeadlineAt(ym,p0);
   document.getElementById('dl-reopen-wrap').style.display='none';
+  document.getElementById('dl-all-wrap').style.display=''; document.getElementById('dl-all').checked=false;
   document.getElementById('dl-cancel-edit').style.display='none';
   document.getElementById('dl-save-btn').textContent='締め切りを追加';
   document.getElementById('dl-error').textContent='';
@@ -7611,7 +7899,7 @@ function addDeadlineReopenDate() {
 }
 function removeDeadlineReopenDate(d) { AppState.dlReopen=(AppState.dlReopen||[]).filter(x=>x!==d); renderReopenDates(); }
 function editDeadline(id) {
-  const dl=getFacilityDeadlines(AppState.currentFacilityId).find(x=>x.id===id);
+  const dl=getFacilityDeadlines(AppState.dlFid).find(x=>x.id===id);
   if(!dl) return;
   document.getElementById('dl-edit-id').value=dl.id;
   document.getElementById('dl-ym').value=dl.ym;
@@ -7621,6 +7909,7 @@ function editDeadline(id) {
   document.getElementById('dl-at').value=toLocalInput(dl.deadlineAt);
   AppState.dlReopen=[...dl.reopenDates];
   document.getElementById('dl-reopen-wrap').style.display='';
+  document.getElementById('dl-all-wrap').style.display='none'; document.getElementById('dl-all').checked=false;
   document.getElementById('dl-cancel-edit').style.display='';
   document.getElementById('dl-save-btn').textContent='変更を保存';
   document.getElementById('dl-error').textContent='';
@@ -7632,7 +7921,7 @@ async function persistDeadlines(fid, list, okMsg) {
     await DB.patch('facilities', {request_deadlines: serializeDeadlines(list)}, `?id=eq.${encodeURIComponent(fid)}`);
     const f=AppState.facilities.find(x=>x.id===fid);
     if(f) f.requestDeadlines=parseRequestDeadlines(serializeDeadlines(list));
-    renderDeadlineTable(); renderShiftView();
+    renderDeadlineTable(); renderFacilityTable(); renderShiftView();
     showNotif(okMsg,'success');
     return true;
   } catch(err) {
@@ -7643,7 +7932,7 @@ async function persistDeadlines(fid, list, okMsg) {
 }
 async function saveDeadline() {
   if(!Auth.requireAdmin()) return;
-  const fid=AppState.currentFacilityId;
+  const fid=AppState.dlFid;
   const err=document.getElementById('dl-error');
   const id=document.getElementById('dl-edit-id').value;
   const ym=document.getElementById('dl-ym').value;
@@ -7658,16 +7947,33 @@ async function saveDeadline() {
   if(overlap){ err.textContent=`「${overlap.label}」と対象期間が重なっています`; return; }
   const reopen=(AppState.dlReopen||[]).filter(d=>deadlineCovers({ym, period}, d));
   list.push({ id: id || ('dl'+Date.now()), ym, period, label, deadlineAt: at.toISOString(), reopenDates: id?reopen:[] });
+  if(at.getTime()<=Date.now() && !confirm('締め切り日時がすでに過ぎています。\n登録すると、スタッフはこの期間の申請・変更・取り消しがすぐにできなくなります。登録しますか？')) return;
+  const toAll=!id && document.getElementById('dl-all').checked;
   while(list.length>60) list.sort((p,q)=>p.ym.localeCompare(q.ym)).shift(); // 古いものから整理（最大60件）
   err.textContent='';
   if(await persistDeadlines(fid, list, id?'締め切りを更新しました':'締め切りを追加しました')){
     Security.log(id?'DEADLINE_EDIT':'DEADLINE_ADD', `${fid} ${ym} ${period} ${at.toISOString()} reopen:${reopen.join(',')}`);
+    if(toAll) await addDeadlineToOthers(fid, {ym, period, label, deadlineAt:at.toISOString()});
     resetDeadlineForm();
   }
 }
+// ver.9.7.0: ほかの施設にも同じ締め切りを追加する（対象期間が重なる設定がある施設は変えない）
+async function addDeadlineToOthers(fid, d) {
+  const done=[], skip=[], ng=[]; showLoading('ほかの施設に追加中...');
+  for(const f of AppState.facilities.filter(x=>!x.deletedAt && x.id!==fid)){
+    const list=[...(f.requestDeadlines||[])];
+    if(list.some(x=>x.ym===d.ym && (x.period==='full'||d.period==='full'||x.period===d.period))){ skip.push(f.name); continue; }
+    list.push({ id:'dl'+Date.now()+done.length, ...d, reopenDates:[] });
+    while(list.length>60) list.sort((p,q)=>p.ym.localeCompare(q.ym)).shift();
+    try { await DB.patch('facilities', {request_deadlines: serializeDeadlines(list)}, `?id=eq.${encodeURIComponent(f.id)}`); f.requestDeadlines=parseRequestDeadlines(serializeDeadlines(list)); done.push(f.name); }
+    catch(err){ ng.push(f.name); Security.log('DEADLINE_SAVE_ERR', err.message, 'ERROR'); }
+  }
+  hideLoading(); renderFacilityTable();
+  showNotif(`${done.length+1}施設に締め切りを追加しました${skip.length?`（${skip.join('・')} は、すでに設定があるため変えていません）`:''}${ng.length?`（${ng.join('・')} は保存に失敗しました）`:''}`, ng.length?'error':'success');
+}
 async function deleteDeadline(id) {
   if(!Auth.requireAdmin()) return;
-  const fid=AppState.currentFacilityId;
+  const fid=AppState.dlFid;
   const dl=getFacilityDeadlines(fid).find(x=>x.id===id);
   if(!dl || !confirm(`「${dl.label}」の締め切りを削除しますか？（削除するとその期間は締め切りなしになります）`)) return;
   if(await persistDeadlines(fid, getFacilityDeadlines(fid).filter(x=>x.id!==id), '締め切りを削除しました')) Security.log('DEADLINE_DEL', `${fid} ${dl.ym} ${dl.period}`, 'WARN');
@@ -7675,7 +7981,7 @@ async function deleteDeadline(id) {
 function renderDeadlineTable() {
   const tb=document.getElementById('dl-tbody');
   if(!tb) return;
-  const list=[...getFacilityDeadlines(AppState.currentFacilityId)].sort((p,q)=>q.ym.localeCompare(p.ym) || p.period.localeCompare(q.period));
+  const list=[...getFacilityDeadlines(AppState.dlFid)].sort((p,q)=>q.ym.localeCompare(p.ym) || p.period.localeCompare(q.period));
   if(!list.length){ tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">締め切りは未設定です</td></tr>'; return; }
   tb.innerHTML=list.map(x=>{
     const st=deadlineState(x);
@@ -7698,7 +8004,7 @@ function syncDeadlineChip(ym) {
   el.innerHTML = list.map(x=>{
     const st=deadlineState(x);
     return `<span class="dl-chip ${st}" title="${Security.escapeHtml(x.label)}">${Security.escapeHtml(x.label)}：${st==='closed'?'締め切り済み':`${Security.escapeHtml(fmtDeadline(x.deadlineAt))}まで`}${x.reopenDates.length&&st==='closed'?`（追加募集${x.reopenDates.length}日）`:''}</span>`;
-  }).join(' ');
+  }).join(' ') + (dates.some(d=>!list.some(x=>deadlineCovers(x,d))) ? `<span class="dl-chip soon" title="締め切りが未設定の期間は、いつでも申請できます。設定マスタの施設一覧から登録してください">${list.length?'一部の期間が':''}締め切り未設定</span>` : ''); // ver.9.7.0
 }
 
 /* ================================================================
@@ -7767,6 +8073,7 @@ function renderShiftView() {
   if(area){ area.scrollTop=prevOuterTop; area.scrollLeft=prevOuterLeft; }
   const newInner=area?area.querySelector('.gantt-container'):null;
   if(newInner){ newInner.scrollLeft=prevInnerLeft; newInner.scrollTop=prevInnerTop; }
+  bulkPaint(); // ver.9.7.0
   saveAdminView(); // ver.8.4.0 ①
 }
 
@@ -7808,7 +8115,7 @@ function renderMonthGantt(ym) {
         else cell=`<span class="month-cell-request">${req.start}-${req.end}</span>`;
       }
       if(shift) cell=wrapPubCell(shift, cell+withdrawnTagHtml(emp.id, ds)); // ver.8.0.0 / ver.8.3.0 ⑤
-      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" style="${bg}cursor:pointer;padding:8px 2px;" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
+      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${bg}cursor:pointer;padding:8px 2px;" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
     });
     html+='</tr>';
   });
@@ -8058,7 +8365,7 @@ function renderDaysSimple(days, ym) {
         }
       } else if(req&&req.status==='pending') cell=req.isAnnual?`<span class="month-cell-annual-request">年休希望</span>`:`<span class="month-cell-request">${req.start}-${req.end}</span>`;
       if(shift) cell=wrapPubCell(shift, cell+withdrawnTagHtml(emp.id, ds)); // ver.8.0.0 / ver.8.3.0 ⑤
-      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" style="${dayCellBg(d)}cursor:pointer;min-width:80px;padding:8px 2px" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
+      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${dayCellBg(d)}cursor:pointer;min-width:80px;padding:8px 2px" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
     });
     html+='</tr>';
   });
@@ -8173,8 +8480,8 @@ function openShiftEntryModal(empId, date) {
     breakEl.value=calcAutoBreakMinutes(calcWorkMinutes(s,e));
   }
   updateShiftBreakAlert();
-  showRequestHint(empId, date);
   AppState.shiftEditTarget={date,ym,facilityId:fid};
+  showRequestHint(empId, date);
   // #10 修正: 個別項目（教室等）の行を初期化。既存シフトに記録があれば復元する
   document.getElementById('shift-activity-rows').innerHTML='';
   shiftActivityRowSeq = 0;
@@ -8253,9 +8560,25 @@ function fillShiftFromRequest() {
   const empId=document.getElementById('shift-emp-select')?.value;
   const req=empId ? getRequestFor(empId, t.date) : null;
   if(!req || req.isAnnual) return;
+  // ver.9.7.0: 年休のチェックや手動の休憩が残っていると希望どおりに保存されないため、合わせて戻す
+  document.getElementById('shift-is-annual').checked=false;
+  AppState.shiftBreakManual=false;
   document.getElementById('shift-start').value=req.start;
   document.getElementById('shift-end').value=req.end;
   onShiftTimeChange();
+  return true;
+}
+function fillShiftFromRequestBtn() {
+  if(fillShiftFromRequest()) showNotif('希望の時間を入れました。まだ保存されていません。下の保存ボタンを押すと反映されます');
+}
+// ver.9.7.0: 希望の内容で、そのまま仮確定まで行う
+async function draftShiftFromRequest() {
+  const t=AppState.shiftEditTarget||{}, empId=document.getElementById('shift-emp-select')?.value, req=empId?getRequestFor(empId,t.date):null;
+  if(!req) return;
+  const hit=(await fetchOtherFacilityConfirmedShifts(empId,t.date,t.facilityId)).find(s=>req.isAnnual||s.isAnnual||(s.start<req.end&&s.end>req.start));
+  if(hit && !confirm(`${AppState.facilities.find(f=>f.id===hit.facilityId)?.name||'他施設'}の${hit.isAnnual?'年休':`${hit.start}〜${hit.end}`}と重なっています。このまま仮確定しますか？`)) return;
+  if(req.isAnnual) document.getElementById('shift-is-annual').checked=true; else fillShiftFromRequest();
+  await saveShiftEntry(false);
 }
 
 async function showRequestHint(empId, date) {
@@ -8265,17 +8588,20 @@ async function showRequestHint(empId, date) {
   if(!req){ hint.style.display='none'; return; }
   hint.style.display='block';
   const isPending = req.status==='pending';
+  // ver.9.7.0: 保存済みのシフトがあるときは、希望の時間で上書き表示しない（調整した時間が希望に戻って見えていた）
+  const saved=getShiftsFor(AppState.currentFacilityId, date.slice(0,7)).find(s=>s.empId===empId&&s.date===date);
+  const canDraft=isPending && (!saved || saved.publishStatus==='draft');
   const label = isPending ? 'スタッフ希望' : '元の希望（参考）';
   const bodyText = req.isAnnual
     ? '年休希望あり'
     : `${Security.escapeHtml(req.start)} ～ ${Security.escapeHtml(req.end)}${isPending?'（未確定）':''}`;
   hint.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
     <span><strong>${label}:</strong> ${bodyText}</span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap">${req.isAnnual?'':'<button type="button" class="btn btn-outline btn-sm pub-keep-off" style="flex-shrink:0" onclick="fillShiftFromRequest()">希望どおりの時間を入れる</button>'}
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${canDraft?'<button type="button" class="btn btn-primary btn-sm pub-keep-off" style="flex-shrink:0" onclick="draftShiftFromRequest()">希望どおりに仮確定</button>':''}${req.isAnnual?'':'<button type="button" class="btn btn-outline btn-sm pub-keep-off" style="flex-shrink:0" onclick="fillShiftFromRequestBtn()">時間だけ入れる</button>'}
     <button type="button" class="btn btn-outline btn-sm" style="flex-shrink:0" onclick="deleteShiftRequest('${Security.escapeHtml(empId)}','${Security.escapeHtml(date)}')">希望データを削除</button></span>
   </div>`;
   applyReqTimeHints(req); // ver.8.3.0 ①
-  if(isPending && !req.isAnnual){
+  if(isPending && !req.isAnnual && !saved){
     document.getElementById('shift-start').value=req.start;
     document.getElementById('shift-end').value=req.end;
     onShiftTimeChange(); // ver.9.2.4: 希望の時間を入れたら休憩も計算し直す（9:00〜17:00の初期値の休憩45分が残らないようにする）
@@ -8306,10 +8632,11 @@ async function showRequestHint(empId, date) {
     }
     hint.innerHTML += extraHtml;
     // 空き時間帯が1区間に定まる場合のみ、シフト入力欄の初期値を自動で空き時間に合わせる（重複登録の防止）
-    if (isPending && freeSegments && freeSegments.length === 1) {
+    if (isPending && !saved && freeSegments && freeSegments.length === 1 && document.getElementById('shift-emp-select').value===empId
+        && document.getElementById('shift-start').value===req.start && document.getElementById('shift-end').value===req.end) { // ver.9.7.0: 手で直した時間は変えない
       document.getElementById('shift-start').value = freeSegments[0].start;
       document.getElementById('shift-end').value = freeSegments[0].end;
-      updateShiftBreakAlert();
+      onShiftTimeChange();
     }
   }
 }
@@ -8393,6 +8720,12 @@ async function restoreShiftRequest(id) {
 function onShiftEmpChange() {
   const empId=Security.sanitizeStr(document.getElementById('shift-emp-select').value);
   const {date}=AppState.shiftEditTarget;
+  // ver.9.7.0: 選び直した人の保存済みシフトを読み込む（前の人の時間が残らないように）
+  const sv=getEditingShift();
+  if(sv){ document.getElementById('shift-start').value=sv.start||'09:00'; document.getElementById('shift-end').value=sv.end||'17:00'; }
+  document.getElementById('shift-is-annual').checked=!!sv?.isAnnual;
+  AppState.shiftBreakManual=!!(sv && !sv.isAnnual && !sv.isOffDuty && isShiftBreakManual(sv));
+  if(AppState.shiftBreakManual && sv.breakMinutes!=null) document.getElementById('shift-break-minutes').value=sv.breakMinutes; else onShiftTimeChange();
   if(empId&&date) showRequestHint(empId, date);
   renderShiftModalPublishState(getEditingShift()); // ver.8.0.0
 }
