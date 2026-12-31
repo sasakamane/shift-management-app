@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.7.1</title>
+<title>シフト管理システム ver.9.8.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -780,6 +780,31 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 #rn-table input{width:100%;min-width:130px}
 #rn-table input[aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
 #rn-table small{color:var(--danger);display:block}
+/* ver.9.8.0 一括入力：年度ごとの欄・「仮」・説明 */
+#modal-leave-migration .modal{width:1320px!important;max-width:98vw!important}
+.lv-mig thead th{vertical-align:bottom;white-space:nowrap}
+.lv-mig th .lp-q{margin-left:3px;vertical-align:middle}
+.lv-mig th.lv-yh{text-align:center;border-left:2px solid var(--border-strong)}
+.lv-mig .lv-yl{border-left:2px solid var(--border-strong)}
+.lv-mig input.lv-need{border:1.5px dashed #b45309;background:#fffbeb}
+.lv-mig input.lv-idle{background:var(--surface-3);border-color:transparent;color:var(--text-secondary)}
+.lv-mig input::placeholder{color:#64748b;font-size:11px}
+.lv-tmp{display:inline-block;margin-left:4px;padding:0 6px;border:1px dashed #b45309;border-radius:var(--radius-sm);color:#92400e;background:#fffbeb;font-size:11px;font-weight:700}
+.lv-st{font-size:12px;line-height:1.5;min-width:128px}
+.lv-st .ok{color:var(--confirmed);font-weight:700}.lv-st .ng{color:#92400e;font-weight:700}.lv-st small{display:block;color:var(--text-secondary);font-size:11px}
+.lv-mig.no-opt .lv-opt{display:none}
+.lv-sum{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;margin:0 0 10px}
+.lv-sum label{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+.lv-how{font-size:12px;color:var(--text-secondary);margin:0 0 10px;line-height:1.7}
+.lv-mig tbody td:nth-child(2){position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 0 var(--border)}
+.lv-mig thead tr:first-child th:nth-child(2){left:0;z-index:4}
+.lv-mig tbody tr.lv-dirty td:nth-child(2){background:#fffbeb}
+.data-table.lv-mig th{padding:5px 4px}.data-table.lv-mig td{padding:4px}
+.lv-mig input{width:52px}.lv-mig{min-width:1000px}
+.lv-mig .lp-q{width:17px;height:17px;font-size:11px}
+.lv-mig .lv-g{min-width:0;color:var(--text-secondary)}
+.lv-mig .lv-tmp{margin-left:3px;padding:0 4px}
+.data-table.lv-mig td.lv-st{white-space:normal;min-width:150px;padding-left:10px}
 </style>
 </head>
 <body>
@@ -806,7 +831,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.7.1</p>
+      <p>Shift Management System ver.9.8.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -1528,7 +1553,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 <!-- ver.9.0.0: 年休の移行入力（施設ごと） -->
 <div class="modal-overlay" id="modal-leave-migration">
   <div class="modal" style="width:1100px;max-width:96vw">
-    <div class="modal-header"><h3>年休設定・取得実績の一括入力</h3><button class="modal-close" onclick="closeModal('modal-leave-migration')">✕</button></div>
+    <div class="modal-header"><h3>年休設定・取得実績の一括入力</h3><button class="modal-close" aria-label="閉じる" onclick="closeLeaveMigration()">✕</button></div>
     <div class="modal-body">
       <div class="lv-toolbar">
         <label style="font-size:12px">施設 <select id="lm-facility" onchange="onLeaveMigFacilityChange()"></select></label>
@@ -1537,10 +1562,11 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         <label class="btn btn-outline btn-sm" style="cursor:pointer">エクセル・CSVを取り込み<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLeaveMigrationExcel(this)"></label>
         <span id="lm-dirty" style="font-size:12px;color:#b45309;font-weight:700"></span>
       </div>
-      <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px">「書き出し」で、年休設定の全項目と2024〜2026年度の取得日数が入ったファイルを作れます。記入して「取り込み」で戻すと、従業員番号で照合して反映します（空欄の欄は変更しません。消すときは「-」）。下の表では、<b>判定・週時間・年間日数（当年度・前年度）・取得日数</b>を直接入力できます（入力すると付与と残りがその場で計算し直されます）。そのほかの項目は、行の「設定」から1人ずつ変更できます。<br>2026年度までは入力した取得日数で数え、2027/4/1（完全移行日）からはシフトに入れた年休を自動で数えます。</p>
-      <div class="lv-mig-wrap" id="lm-grid"></div>
+      <p class="lv-how"><b>入れるのは、年度ごとの「年間日数」と「使った日数」が基本です。</b>点線の欄を埋めると「仮」が取れます。灰色の欄は計算に使わないため、入力は不要です。<br>エクセルに書き出して記入し、取り込むこともできます（空欄は変更しません。消すときは「-」）。2027/4/1からは、使った日数をシフトの年休から自動で数えます。</p>
+      <div class="lv-sum"><span id="lm-count" aria-live="polite"></span><label><input type="checkbox" id="lm-only-tmp" onchange="renderLeaveMigration()"> 入力が残っている人だけ表示</label><label><input type="checkbox" id="lm-opt" onchange="syncLeaveMigOpt()"> 任意の列（繰越・優先ルール）も表示</label></div>
+      <div class="lv-mig-wrap" id="lm-grid" onscroll="closeLeaveTip()"></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-leave-migration')">閉じる</button><button class="btn btn-primary" id="lm-save" onclick="saveLeaveMigration()" disabled>保存</button></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeLeaveMigration()">閉じる</button><button class="btn btn-primary" id="lm-save" onclick="saveLeaveMigration()" disabled>保存</button></div>
   </div>
 </div>
 
@@ -1965,7 +1991,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.7.1';
+const APP_VERSION = '9.8.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -2913,7 +2939,7 @@ function showNotif(msg, type='') {
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function closeAllModals(){ document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open')); }
-document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(document.getElementById('modal-pw-list')?.classList.contains('open')){ closePwListModal(); return; } closeAllModals(); }); // ver.9.2.2: パスワード一覧は確認なしで閉じない
+document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(document.getElementById('modal-pw-list')?.classList.contains('open')){ closePwListModal(); return; } if(document.getElementById('modal-leave-migration')?.classList.contains('open')){ if(document.getElementById('modal-leave-profile').classList.contains('open')) closeModal('modal-leave-profile'); else closeLeaveMigration(); return; } closeAllModals(); }); // ver.9.2.2: パスワード一覧は確認なしで閉じない
 
 function getMonthDays(ym) {
   const [y,m] = ym.split('-').map(Number);
@@ -4583,7 +4609,7 @@ const LEAVE_PROFILE_COLS = [
   ['前々年度 週所定労働時間', 'prev2YearWeeklyHours', 'prev2_year_weekly_hours', 'half', 0, 80],
 ];
 const LEAVE_USED_COLS = [ ...LEAVE_HIST_YEARS.map(y=>[`${y}年度 取得日数`, y, 60]), ['2024年度はじめの繰越', 'carry', 40] ];
-const LEAVE_MIG_HEAD = ['従業員番号','氏名（参考）','所属（参考）', ...LEAVE_PROFILE_COLS.map(c=>c[0]), ...LEAVE_USED_COLS.map(c=>c[0]), '本日の残（参考）'];
+const LEAVE_MIG_HEAD = ['従業員番号','氏名（参考）','所属（参考）', ...LEAVE_PROFILE_COLS.map(c=>c[0]), ...LEAVE_USED_COLS.map(c=>c[0]), '本日の残（参考）', '入力の状態（参考）'];
 function leaveEmpView(e) { // 未保存の変更を反映した従業員データ
   const d=AppState.leaveMigDirty?.[e.id];
   if(!d) return e;
@@ -4608,35 +4634,101 @@ async function openLeaveMigrationModal() {
   const cur=sel.value;
   sel.innerHTML='<option value="">すべての施設</option>'+AppState.facilities.filter(f=>!f.deletedAt).map(f=>`<option value="${Security.escapeHtml(f.id)}">${Security.escapeHtml(f.name)}</option>`).join('');
   sel.value = cur && AppState.facilities.some(f=>f.id===cur) ? cur : (AppState.currentFacilityId||'');
+  document.getElementById('lm-only-tmp').checked=false; document.getElementById('lm-opt').checked=false;
   renderLeaveMigration();
-  openModal('modal-leave-migration');
+  openModal('modal-leave-migration'); requestAnimationFrame(fitLeaveMigHead);
 }
+/* ver.9.8.0 一括入力：1人分の「仮」と入力の状態。判定は個人の年休設定と同じ buildLeaveSteps を使う */
+const LEAVE_MIG_YEAR_KEYS = () => { const fy=leaveFyToday(); return [
+  { y:fy-2, h:'prev2YearWeeklyHours', a:'prev2YearAnnualDays' }, { y:fy-1, h:'prevYearWeeklyHours', a:'prevYearAnnualDays' }, { y:fy, h:'weeklyScheduledHours', a:'annualScheduledDays' } ]; };
+function leaveMigState(e) {
+  if(!e.hireDate) return null;
+  const usage=(AppState._leaveUsageMap||{})[e.id]||[], S=buildLeaveSteps(e, usage), live=S.grants.filter(g=>!g.expired);
+  const hist=parseLeaveHistory(e.leaveHistory), shift={};
+  LEAVE_HIST_YEARS.forEach(y=>{ shift[y]=new Set(usage.filter(d=>leaveFy(d)===y && d<=S.L.today && d>=LEAVE_WINDOW_START)).size; });
+  return { S, live, shift, tmp: live.some(g=>g.tmp), miss:[...new Set(live.filter(g=>g.tmp).map(g=>g.want))].sort(),
+    // 付与が始まっている年度なのに、取得日数もシフトの年休も無い（取っていないなら 0 を入れてもらう）
+    noUsed: LEAVE_HIST_YEARS.filter(y=>y<S.fy && S.first && S.first<=`${y+1}-03-31` && `${y}-04-01`<leaveCutover(e) && hist.years[y]?.used==null && !shift[y]) };
+}
+function leaveMigStateText(e, st) {
+  if(!st) return '入社日が未登録';
+  return [st.tmp?`仮：${st.miss.join('・')}年度の年間日数が未入力`:(st.noUsed.length?'':st.live.length?'入力済み':'付与はこれから'), st.noUsed.length?`取得日数が空欄：${st.noUsed.join('・')}年度（取っていなければ0）`:''].filter(Boolean).join('／');
+}
+function leaveMigStateCell(e, st) {
+  if(!st) return '<span style="color:var(--danger)">入社日が未登録</span><small>従業員マスタの「編集」で登録</small>';
+  return (st.tmp ? `<span class="ng">あと ${st.miss.join('・')}年度</span><small>年間日数を入れると「仮」が取れます</small>` : st.noUsed.length ? '<span class="ng">使った日数が空欄</span>' : st.live.length ? '<span class="ok">入力済み</span>' : '付与はこれから')
+    + (st.noUsed.length ? `<small>${st.tmp?'使った日数の空欄：':''}${st.noUsed.join('・')}年度（0日なら0を入力）</small>` : '');
+}
+function leaveMigGrantCell(st, which) {
+  if(!st) return '-';
+  const g=[...st.S.grants].reverse().find(x=>leaveFy(x.date)===(which==='cur'?st.S.fy:st.S.fy-1));
+  if(!g) return '-';
+  const why = !g.auto ? '手動で指定した日数・区分です' : `${g.src?`${g.src}年度`:'従業員マスタ'}の${g.ex.text}で判定${g.tmp?`（${g.want}年度が未入力のため仮）`:''}`;
+  return `<span title="${Security.escapeHtml(`${fmtJpSlash(g.date)} 付与：${why}`)}">${g.days}日<small class="lv-g">${Security.escapeHtml(g.auto?g.ex.cat:'手動')}</small></span>${g.tmp?'<span class="lv-tmp">仮</span>':''}`;
+}
+const fmtJpSlash = ds => String(ds).replace(/-/g,'/');
+function leaveMigBalCell(st) {
+  if(!st) return '-';
+  const L=st.S.L;
+  return `<b>${L.balance}日</b>${st.tmp?'<span class="lv-tmp">仮</span>':''}${L.overdraw?`<span class="badge badge-red" title="${Security.escapeHtml(L.warnings.join(' / '))}">超過</span>`:''}`;
+}
+// 欄の見た目（あと必要な欄＝点線、計算に使わない欄＝灰色）と、結果の欄をそろえる
+function paintLeaveMigRow(tr, e) {
+  const st=leaveMigState(e), num=k=>e[k];
+  LEAVE_MIG_YEAR_KEYS().forEach(({y,h,a})=>{
+    const H=tr.querySelector(`[data-pk="${h}"]`), A=tr.querySelector(`[data-pk="${a}"]`); if(!H||!A) return;
+    const used=st && [...st.S.grants.filter(g=>g.auto), ...(st.S.next?[st.S.next]:[])].some(g=>g.want===y);
+    const byH=num(h)!=null && Number(num(h))>=30, need=!!st && st.live.some(g=>g.tmp && g.want===y);
+    A.classList.toggle('lv-need', need); A.placeholder = need?'入力':'';
+    H.classList.toggle('lv-idle', !!st && !used && num(h)==null); A.classList.toggle('lv-idle', !!st && !need && (byH || (!used && num(a)==null)));
+    A.title = byH ? '週30時間以上のため使いません' : !st||used ? '' : (e.hireDate>`${y+1}-03-31` ? '入社前のため不要です' : '今の計算では使いません');
+    H.title = A.title && !byH ? A.title : '';
+  });
+  LEAVE_HIST_YEARS.forEach(y=>{ const i=tr.querySelector(`[data-k="used"][data-y="${y}"]`); if(i){ i.placeholder = st&&st.shift[y] ? `(${st.shift[y]})` : ''; i.title = st&&st.shift[y] ? `空欄のときは、シフトの年休 ${st.shift[y]}日で計算します` : ''; } });
+  tr.querySelector('.lv-pgrant').innerHTML=leaveMigGrantCell(st,'prev'); tr.querySelector('.lv-grant').innerHTML=leaveMigGrantCell(st,'cur');
+  tr.querySelector('.lv-bal').innerHTML=leaveMigBalCell(st); tr.querySelector('.lv-st').innerHTML=leaveMigStateCell(e,st);
+  return st;
+}
+function refreshLeaveMigRow(tr, e) { if(tr){ paintLeaveMigRow(tr, e); syncLeaveMigSummary(); } }
+function syncLeaveMigSummary() {
+  const c={ok:0,tmp:0,used:0,wait:0,none:0}; leaveMigTargets().forEach(e0=>{ const st=leaveMigState(leaveEmpView(e0)); c[!st?'none':st.tmp?'tmp':st.noUsed.length?'used':st.live.length?'ok':'wait']++; });
+  document.getElementById('lm-count').innerHTML = `入力済み <b>${c.ok}人</b>　仮 <b style="color:#92400e">${c.tmp}人</b>${c.used?`　使った日数が空欄 <b style="color:#92400e">${c.used}人</b>`:''}${c.wait?`　付与はこれから <b>${c.wait}人</b>`:''}${c.none?`　<span style="color:var(--danger)">入社日が未登録 <b>${c.none}人</b></span>`:''}`;
+}
+function syncLeaveMigOpt() { document.querySelector('#lm-grid table')?.classList.toggle('no-opt', !document.getElementById('lm-opt').checked); }
 function renderLeaveMigration() {
-  const esc=Security.escapeHtml;
-  const emps=leaveMigTargets();
-  let h=`<table class="data-table lv-mig"><thead><tr><th>番号</th><th>氏名</th><th>入社日</th><th>判定</th><th>週時間<small>${leaveFyToday()}年度</small></th><th>年間日数<small>${leaveFyToday()}年度</small></th><th>年間日数<small>${leaveFyToday()-1}年度</small></th>`
-    + LEAVE_HIST_YEARS.map(y=>`<th>${y}年度<small>取得日数</small></th>`).join('') + `<th>繰越<small>任意</small></th><th>昨年度の付与</th><th>今年度の付与</th><th>本日の残</th><th></th></tr></thead><tbody>`;
-  if(!emps.length) h+=`<tr><td colspan="${12+LEAVE_HIST_YEARS.length}" style="text-align:center;color:var(--text-muted);padding:30px">対象の従業員がいません</td></tr>`;
-  emps.forEach(e0=>{
-    const e=leaveEmpView(e0);
-    const hist=parseLeaveHistory(e.leaveHistory);
-    const L=e.hireDate ? Leave.buildLedger(e, (AppState._leaveUsageMap||{})[e.id]||[]) : null;
-    const last=L ? [...L.grants].reverse().find(g=>g.source!=='carry' && !g.future) : null;
-    const k=esc(e.id);
-    h+=`<tr data-emp="${k}" class="${AppState.leaveMigDirty[e.id]?'lv-dirty':''}"><td class="mono">${k}</td><td>${esc(e.name)}</td><td>${e.hireDate?esc(e.hireDate.replace(/-/g,'/')):'<span style="color:var(--danger)">未登録</span>'}</td>`
-      + `<td><select data-pk="leavePriorityRule" onchange="onLeaveMigProfileInput(this)" aria-label="判定優先ルール"><option value="annual"${e.leavePriorityRule!=='weekly'?' selected':''}>年間</option><option value="weekly"${e.leavePriorityRule==='weekly'?' selected':''}>週</option></select></td>`
-      + `<td><input type="number" data-pk="weeklyScheduledHours" min="0" max="80" step="0.5" value="${e.weeklyScheduledHours??''}" oninput="onLeaveMigProfileInput(this)" aria-label="週所定労働時間"></td>`
-      + `<td><input type="number" data-pk="annualScheduledDays" data-int="1" min="0" max="366" step="1" value="${e.annualScheduledDays??''}" oninput="onLeaveMigProfileInput(this)" aria-label="当年度の年間所定労働日数"></td>`
-      + `<td><input type="number" data-pk="prevYearAnnualDays" data-int="1" min="0" max="366" step="1" value="${e.prevYearAnnualDays??''}" oninput="onLeaveMigProfileInput(this)" aria-label="前年度の年間所定労働日数"></td>`
-      + LEAVE_HIST_YEARS.map(y=>`<td><input type="number" data-k="used" data-y="${y}" min="0" max="60" step="0.5" value="${hist.years[y]?.used??''}" oninput="onLeaveMigInput(this)" aria-label="${y}年度の取得日数"></td>`).join('')
-      + `<td><input type="number" data-k="carry" min="0" max="40" step="0.5" value="${hist.carry??''}" oninput="onLeaveMigInput(this)" aria-label="繰越"></td>`
-      + `<td class="lv-pgrant">${leaveMigGrantCell(L,'prev')}</td><td class="lv-grant">${leaveMigGrantCell(L,'cur')}</td>`
-      + `<td class="lv-bal">${L?`<b>${L.balance}日</b>${L.overdraw?'<span class="badge badge-red" title="'+esc(L.warnings.join(' / '))+'">超過</span>':''}`:'-'}</td>`
+  const esc=Security.escapeHtml, Y=LEAVE_MIG_YEAR_KEYS(), only=document.getElementById('lm-only-tmp').checked, q=(k,l)=>`<button type="button" class="lp-q" data-tip="${k}" aria-expanded="false" aria-label="${l}の説明" onclick="toggleLeaveTip(this)">?</button>`;
+  closeLeaveTip();
+  const emps=leaveMigTargets().map(leaveEmpView).filter(e=>{ if(!only) return true; const st=leaveMigState(e); return !st || st.tmp || st.noUsed.length; });
+  let h=`<table class="data-table lv-mig"><thead><tr><th rowspan="2">番号</th><th rowspan="2">氏名</th><th rowspan="2">入社日${q('hire','入社日')}</th>`
+    + Y.map(o=>`<th colspan="2" class="lv-yh">${o.y}年度の働き方<small>主に${o.y+1}/4/1の付与</small></th>`).join('')
+    + `<th colspan="${LEAVE_HIST_YEARS.length}" class="lv-yh">使った日数${q('used','使った日数')}</th><th rowspan="2" class="lv-opt">繰越${q('carry','繰越')}</th><th rowspan="2" class="lv-opt">優先${q('rule','判定の優先ルール')}</th>`
+    + `<th colspan="2" class="lv-yh">付与日数${q('bulkgrant','付与日数')}</th><th rowspan="2">今日の残り${q('remain','今日の残り')}</th><th rowspan="2">入力の状態${q('tmp','入力の状態')}</th><th rowspan="2"></th></tr><tr>`
+    + Y.map(()=>`<th class="lv-yl">週時間${q('hours','週の労働時間')}</th><th>年間日数${q('annual','年間の労働日数')}</th>`).join('')
+    + LEAVE_HIST_YEARS.map((y,i)=>`<th${i?'':' class="lv-yl"'}>${y}年度</th>`).join('') + `<th class="lv-yl">昨年度</th><th>今年度</th></tr></thead><tbody>`;
+  if(!emps.length) h+=`<tr><td colspan="20" style="text-align:center;color:var(--text-secondary);padding:30px">${only?'入力が必要な人はいません':'対象の従業員がいません'}</td></tr>`;
+  emps.forEach(e=>{
+    const hist=parseLeaveHistory(e.leaveHistory), k=esc(e.id), nm=esc(e.name);
+    h+=`<tr data-emp="${k}" class="${AppState.leaveMigDirty[e.id]?'lv-dirty':''}"><td class="mono">${k}</td><td style="white-space:nowrap">${nm}</td><td>${e.hireDate?esc(fmtJpSlash(e.hireDate)):'<span style="color:var(--danger)">未登録</span>'}</td>`
+      + Y.map(o=>`<td class="lv-yl"><input type="number" data-pk="${o.h}" min="0" max="80" step="0.5" value="${e[o.h]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の週の労働時間"></td><td><input type="number" data-pk="${o.a}" data-int="1" min="0" max="366" step="1" value="${e[o.a]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の年間の労働日数"></td>`).join('')
+      + LEAVE_HIST_YEARS.map((y,i)=>`<td${i?'':' class="lv-yl"'}><input type="number" data-k="used" data-y="${y}" min="0" max="60" step="0.5" value="${hist.years[y]?.used??''}" oninput="onLeaveMigInput(this)" aria-label="${nm} ${y}年度に使った日数"></td>`).join('')
+      + `<td class="lv-opt"><input type="number" data-k="carry" min="0" max="40" step="0.5" value="${hist.carry??''}" oninput="onLeaveMigInput(this)" aria-label="${nm} 2024年度はじめの繰越"></td>`
+      + `<td class="lv-opt"><select data-pk="leavePriorityRule" onchange="onLeaveMigProfileInput(this)" aria-label="${nm} 判定の優先ルール"><option value="annual"${e.leavePriorityRule!=='weekly'?' selected':''}>年間</option><option value="weekly"${e.leavePriorityRule==='weekly'?' selected':''}>週</option></select></td>`
+      + `<td class="lv-pgrant lv-yl"></td><td class="lv-grant"></td><td class="lv-bal" style="white-space:nowrap"></td><td class="lv-st"></td>`
       + `<td><button type="button" class="btn btn-outline btn-sm" onclick="openLeaveProfileModal('${k}')">設定</button></td></tr>`;
   });
-  h+='</tbody></table>';
-  document.getElementById('lm-grid').innerHTML=h;
-  syncLeaveMigCount();
+  document.getElementById('lm-grid').innerHTML=h+'</tbody></table>';
+  document.querySelectorAll('#lm-grid tr[data-emp]').forEach((tr,i)=>paintLeaveMigRow(tr, emps[i]));
+  // 任意の列に値が入っている人がいるのに隠れていると気づけないため、その場合は開いておく
+  if(leaveMigTargets().map(leaveEmpView).some(e=>e.leavePriorityRule==='weekly' || parseLeaveHistory(e.leaveHistory).carry!=null)) document.getElementById('lm-opt').checked=true;
+  syncLeaveMigOpt(); syncLeaveMigSummary(); syncLeaveMigCount(); requestAnimationFrame(fitLeaveMigHead);
+}
+// 見出しが2段なので、2段目の固定位置を1段目の高さに合わせる
+function fitLeaveMigHead() { const t=document.querySelector('#lm-grid table'); if(!t) return; const h=t.querySelector('th.lv-yh').getBoundingClientRect().height; t.querySelectorAll('thead tr:nth-child(2) th').forEach(x=>x.style.top=(h-1)+"px"); }
+// 未保存の入力があるときは、確かめてから閉じる
+function closeLeaveMigration() {
+  const n=Object.keys(AppState.leaveMigDirty||{}).length;
+  if(n && !confirm(`${n}名分の入力が保存されていません。保存せずに閉じますか？`)) return;
+  AppState.leaveMigDirty={}; closeLeaveTip(); closeModal('modal-leave-migration');
 }
 function onLeaveMigInput(el) {
   const tr=el.closest('tr'); const id=tr?.dataset.emp; const e0=AppState.employees.find(x=>x.id===id); if(!e0) return;
@@ -4653,23 +4745,6 @@ function onLeaveMigInput(el) {
   const e=leaveEmpView(e0);
   refreshLeaveMigRow(tr, e);
   syncLeaveMigCount();
-}
-// ver.9.3.0: 付与の表示（昨年度＝前の年度に付与された分、今年度＝直近の付与）
-function leaveMigGrantCell(L, which) {
-  if(!L) return '-';
-  const real=L.grants.filter(g=>g.source!=='carry' && !g.future);
-  let g;
-  if(which==='cur') g=real[real.length-1];
-  else { const fy=leaveFy(L.today); g=[...real].reverse().find(x=>leaveFy(x.date)===fy-1); }
-  if(!g) return '-';
-  return `${g.days}日<small class="lv-g">${Security.escapeHtml(g.cat||'')}</small>`;
-}
-function refreshLeaveMigRow(tr, e) {
-  if(!tr || !e?.hireDate) return;
-  const L=Leave.buildLedger(e, (AppState._leaveUsageMap||{})[e.id]||[]);
-  tr.querySelector('.lv-bal').innerHTML=`<b>${L.balance}日</b>${L.overdraw?'<span class="badge badge-red">超過</span>':''}`;
-  const g=tr.querySelector('.lv-grant'); if(g) g.innerHTML=leaveMigGrantCell(L,'cur');
-  const pg=tr.querySelector('.lv-pgrant'); if(pg) pg.innerHTML=leaveMigGrantCell(L,'prev');
 }
 // ver.9.3.0: 判定・週時間・年間日数を一括入力の画面で直接入れる
 function onLeaveMigProfileInput(el) {
@@ -4737,7 +4812,7 @@ function leaveMigRows() {
     rows.push([e.id, e.name, AppState.facilities.find(f=>f.id===e.facilityId)?.name||'',
       ...LEAVE_PROFILE_COLS.map(([,key])=>leaveProfileCell(e,key)),
       ...LEAVE_USED_COLS.map(([,y])=> y==='carry' ? (hist.carry??'') : (hist.years[y]?.used??'')),
-      L?L.balance:'']);
+      L?L.balance:'', leaveMigStateText(e, leaveMigState(e))]);
   });
   return rows;
 }
@@ -4757,7 +4832,10 @@ function exportLeaveMigrationExcel() {
     ['・週所定労働時間：0〜80（0.5時間単位まで）／週所定労働日数：0〜7／年間所定労働日数：0〜366／月の所定労働日数：0〜31（整数）'],
     ['・取得日数：その年度（4月〜翌3月）に取った年休の日数。0.5日単位まで（0〜60）'],
     ['・繰越：2024年4月時点で残っていた、それ以前の付与分（わかる場合だけ。0〜40）'],
-    ['・付与日数は、入社日と年休設定（区分）から自動で計算します']];
+    ['・付与日数は、入社日と年休設定（区分）から自動で計算します'],
+    ['・どこから入れるか：「入力の状態（参考）」が「仮」の人の、書かれている年度の「年間所定労働日数」を入れてください（前年度＝'+(leaveFyToday()-1)+'年度、前々年度＝'+(leaveFyToday()-2)+'年度）'],
+    ['・週の労働時間が30時間以上の人は、その年度の「週所定労働時間」だけで判定できます'],
+    ['・月ごとの所定労働日数は、計算には使いません（記入は任意）']];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(note), '説明');
   XLSX.writeFile(wb, leaveMigFileName('xlsx'));
   Security.log('LEAVE_MIGRATION_EXPORT', document.getElementById('lm-facility')?.value||'all');
@@ -5196,7 +5274,9 @@ const LEAVE_TIPS = {
   weekly:{ t:'週の労働日数', use:'年間の労働日数が空欄のときに、代わりにタイプを決めます（5日以上E／4日A／3日B／2日C／1日D）。', eff:'年間の日数が入っていれば使いません（優先ルールが「年間」のとき）。', how:'契約上の1週間の日数です。空欄なら、従業員マスタの日数を使います。' },
   rule:{ t:'判定の優先ルール', use:'年間と週の両方が入っているとき、どちらでタイプを決めるかを選びます。', eff:'この人の、すべての付与に効きます。週30時間以上の人には影響しません。', how:'日数がシフトで変わる人は「年間」。契約で週の日数が決まっている人は「週」も選べます。' },
   grant:{ t:'付与日数', use:'②のタイプと勤続年数を、付与日数の表に当てはめます。', eff:'色のついたマスが今も使える付与、点線のマスが次回の見込みです。', how:'入力は不要です。日数を直接決めたいときは、「年休台帳」で指定します。' },
-  used:{ t:'使った日数', use:'付与日数から引いて、残りを出します。', eff:'期限の早い付与分から先に引きます。', how:'空欄の年度は、シフトに入っている年休を数えます。取っていない年度は 0 を入れてください。' },
+  bulkgrant:{ t:'付与日数', use:'働き方のタイプ（E・A〜D）と勤続年数から決まります。日数の横の文字がタイプです。', eff:'昨年度と今年度の付与が、今も使える分です。', how:'入力は不要です。マウスを重ねると、どの年度の値で判定したかが出ます。日数を直接決めたいときは「年休台帳」で指定します。' },
+  tmp:{ t:'入力の状態と「仮」', use:'本来使う年度の働き方が未入力のため、別の年度か従業員マスタの値で代わりに計算しているときに「仮」と出ます。', eff:'付与日数と今日の残りは、入力すると変わることがあります。', how:'「あと〇年度」と出た年度の年間日数（点線の欄）を入れてください。週30時間以上の人は、週時間だけで取れます。' },
+  used:{ t:'使った日数', use:'付与日数から引いて、残りを出します。', eff:'期限の早い付与分から先に引きます。', how:'空欄の年度は、シフトに入っている年休を数えます（一括入力の画面では、欄の中に ( ) で表示）。取っていない年度は 0 を入れてください。' },
   carry:{ t:'2024年度はじめの繰越', use:'2024年度に使った日数を、先にここから引きます。', eff:'2025/3/31で期限が切れます。今の残りに直接は足されませんが、その分だけ2024年度以降の付与が減らずに残ります。', how:'わかる場合だけ入れます。' },
   remain:{ t:'今日の残り', use:'付与ごとに「付与 − 使った日数」を出し、期限内の分を合計します。', eff:'年休は、付与日から2年で期限が切れます。', how:'今日より後の年休（予定）は、まだ引いていません。' }
 };
@@ -5349,13 +5429,15 @@ function toggleLeaveTip(btn) {
   const open=btn.getAttribute('aria-expanded')==='true'; closeLeaveTip(); if(open) return;
   const k=LEAVE_TIPS[btn.dataset.tip], tip=document.getElementById('lp-tip'); if(!k) return;
   tip.innerHTML=`<strong>${k.t}</strong><dl><dt>何に使う？</dt><dd>${k.use}</dd><dt>どこに効く？</dt><dd>${k.eff}</dd><dt>入れ方</dt><dd>${k.how}</dd></dl>`;
+  btn.closest('.modal-overlay')?.appendChild(tip); // ver.9.8.0: 一括入力の画面でも同じ説明を使う
   tip.hidden=false; btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
   tip.style.left=`${Math.max(12,Math.min(r.left-20,innerWidth-w-12))}px`;
   tip.style.top=`${r.bottom+8+h<innerHeight-8 ? r.bottom+8 : Math.max(8,r.top-h-8)}px`;
 }
 document.addEventListener('click',ev=>{ if(!ev.target.closest?.('.lp-q,.lp-tip')) closeLeaveTip(); });
-document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeLeaveTip(); });
+// ver.9.8.0: 説明が出ているときの Esc は、説明だけを閉じる（入力画面は閉じない）
+document.addEventListener('keydown',ev=>{ const t=document.getElementById('lp-tip'); if(ev.key==='Escape' && t && !t.hidden){ ev.stopImmediatePropagation(); closeLeaveTip(); } }, true);
 /* ---------------- ver.9.4.0 シフトからの実績（年度ごと） ----------------
    ・確定したシフト（仮確定を除く）の「出勤」と「年休」を所定労働日として数える（空き番は数えない）
    ・労働時間は休憩を引いた実働（勤務確定済みは実績の時刻）。週平均＝合計時間 ÷（対象期間の日数÷7）
