@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.5.0</title>
+<title>シフト管理システム ver.9.6.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -683,6 +683,88 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 /* ver.9.2.1: 年休希望のときは時間入力をグレーアウトする */
 #staff-entry-time-wrap.is-annual{opacity:.45}
 #staff-entry-time-wrap.is-annual select{background:var(--surface-2);cursor:not-allowed}
+/* ver.9.6.0 年休設定：計算の順番に並べた画面 */
+#modal-leave-profile .modal{width:900px}
+.lp-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:12px 24px 8px;background:var(--surface-2);flex-shrink:0}
+.lp-flow button{position:relative;font-family:inherit;text-align:left;background:#fff;border:1.5px solid var(--border-strong);border-radius:var(--radius);padding:7px 10px;cursor:pointer;color:var(--text-primary);min-width:0;transition:border-color .2s,background .2s}
+.lp-flow button:not(:last-child)::after{content:'';position:absolute;right:-11px;top:50%;width:7px;height:7px;border-top:2px solid var(--offduty);border-right:2px solid var(--offduty);transform:translateY(-50%) rotate(45deg)}
+.lp-flow span{display:block;font-size:11px;color:var(--text-secondary);line-height:1.4}
+.lp-flow b{display:block;font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lp-flow button.wait{border-style:dashed;background:transparent}
+.lp-flow button.tmp{border-style:dashed}
+.lp-flow button.hit{border-color:var(--accent);background:var(--accent-pale)}
+.lp-flow button.last{background:var(--primary);border-color:var(--primary);color:#fff}
+.lp-flow button.last span{color:#cbd5e1}
+.lp-flow button.last.hit{box-shadow:0 0 0 3px var(--accent-soft)}
+.lp-now{padding:0 24px 10px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12px;color:var(--text-secondary);flex-shrink:0;min-height:29px}
+.lp-pulse{animation:lpPulse .7s ease-out}
+@keyframes lpPulse{0%{box-shadow:0 0 0 0 rgba(59,130,246,.55)}100%{box-shadow:0 0 0 10px rgba(59,130,246,0)}}
+.lp-step{padding:0 0 22px}
+.lp-step+.lp-step{border-top:1px solid var(--border);padding-top:18px}
+.lp-step h4{font-size:15px;font-weight:700;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.lp-step>p{font-size:12px;color:var(--text-secondary);margin-bottom:10px}
+.lp-q{width:20px;height:20px;flex:none;border-radius:50%;border:1px solid var(--offduty-border);background:#fff;color:var(--text-secondary);font:700 12px/1 inherit;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.lp-q::before{content:'';position:absolute;inset:-9px}
+.lp-q:hover,.lp-q[aria-expanded=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lp-tip{position:fixed;z-index:1200;width:320px;max-width:calc(100vw - 24px);background:var(--primary);color:#fff;border-radius:var(--radius);padding:12px 14px;font-size:12.5px;line-height:1.65;box-shadow:var(--shadow-lg)}
+.lp-tip[hidden]{display:none}
+.lp-tip strong{display:block;font-size:13px;margin-bottom:4px}
+.lp-tip dt{color:#93c5fd;font-weight:600;margin-top:6px}
+.lp-yr{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.lp-yr.idle{background:var(--surface-2);border-style:dashed}
+.lp-yr-head{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:8px}
+.lp-yr-head b{font-size:14px}.lp-yr-head span{font-size:12px;color:var(--text-secondary)}
+.lp-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lp-f label{font-size:12px;color:var(--text-primary);display:flex;align-items:center;gap:5px;margin-bottom:4px;min-height:20px}
+.lp-f input,.lp-f output{width:100%}
+.lp-f output{display:block;padding:7px 0;font-size:13px}
+.lp-f small{display:block;font-size:11px;color:var(--text-secondary);min-height:16px;line-height:1.45;margin-top:2px}
+.lp-f.unused input{background:var(--surface-3);color:var(--text-secondary)}
+.lp-f.unused label{color:var(--text-secondary)}
+.lp-f input[aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
+.lp-f input[aria-invalid=true]~small{color:var(--danger)}
+.lp-act-line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--text-secondary);margin-top:6px}
+.lp-ans{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.lp-ans .to{color:var(--text-secondary)}
+.lp-ty{display:inline-block;background:var(--annual-soft);color:var(--annual);font-weight:700;border-radius:var(--radius-sm);padding:1px 8px}
+.lp-ty.tmp{background:#fff;outline:1.5px dashed var(--annual)}
+.lp-bar{position:relative;display:flex;margin-top:22px;height:20px;font-size:11px;line-height:20px;text-align:center;color:var(--text-secondary)}
+.lp-bar i{font-style:normal;background:var(--surface-3);border-right:2px solid #fff;overflow:hidden;white-space:nowrap}
+.lp-bar i.on{background:var(--annual);color:#fff;font-weight:700}
+.lp-bar u{position:absolute;top:-19px;transform:translateX(-50%);text-decoration:none;color:var(--text-primary);font-weight:700;white-space:nowrap;line-height:16px}
+.lp-bar u::after{content:'';position:absolute;left:50%;top:15px;height:24px;border-left:2px solid var(--text-primary)}
+.lp-scale{display:flex;font-size:10.5px;color:var(--text-secondary);margin-top:1px}
+.lp-scale em{font-style:normal;text-align:left;white-space:nowrap}
+.lp-more{font-size:12px;margin-top:10px}
+.lp-more>summary{cursor:pointer;color:var(--text-secondary);padding:4px 0}
+.lp-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0}
+.lp-months label{font-size:11px;color:var(--text-secondary);display:block}
+.lp-months input{width:100%}
+.lp-mx{border-collapse:collapse;width:100%;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.lp-mx th{font-weight:500;color:var(--text-secondary);padding:4px 5px;white-space:nowrap}
+.lp-mx tbody th{text-align:left}
+.lp-mx td{border:1px solid var(--border);padding:4px 5px}
+.lp-mx td.on{background:var(--annual);color:#fff;font-weight:700}
+.lp-mx td.next{outline:2px dashed var(--annual);outline-offset:-3px;font-weight:700}
+.lp-mx td.on.next{outline-color:#fff}
+.lp-eq{display:grid;gap:6px;margin-bottom:12px}
+.lp-eq div{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:13px;padding:7px 10px;border-radius:var(--radius);background:var(--surface-2);font-variant-numeric:tabular-nums}
+.lp-eq div.off{color:var(--text-secondary)}
+.lp-eq div>span:first-child{min-width:150px}
+.lp-eq b{font-size:15px}
+.lp-eq small{color:var(--text-secondary)}
+.lp-eq .sum{background:var(--primary);color:#fff;padding:10px}
+.lp-eq .sum b{font-size:22px}.lp-eq .sum small{color:#cbd5e1}
+.lp-used{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:768px){
+  .lp-flow{padding:10px 12px 6px;gap:9px}.lp-flow button{padding:5px 5px}.lp-flow span{font-size:10px}.lp-flow b{font-size:12.5px}
+  .lp-flow button:not(:last-child)::after{right:-8px;width:5px;height:5px}
+  .lp-now{padding:0 12px 8px}.lp-mx-wrap{overflow-x:auto}
+  .lp-months{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lp-eq div>span:first-child{min-width:100%}
+}
+@media(max-width:480px){.lp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-used{gap:8px}}
+@media(prefers-reduced-motion:reduce){.lp-pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -709,7 +791,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.5.0</p>
+      <p>Shift Management System ver.9.6.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -1512,95 +1594,70 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 
 <!-- #7 年休設定（判定優先ルール・週所定労働時間・当年度／前年度／前々年度の実績） -->
 <div class="modal-overlay" id="modal-leave-profile">
-  <div class="modal" style="width:640px">
-    <div class="modal-header"><h3>年休設定 <span id="lp-emp-name" style="font-weight:400;font-size:13px;color:var(--text-secondary)"></span></h3><button class="modal-close" onclick="closeModal('modal-leave-profile')">✕</button></div>
-    <div class="modal-body">
+  <div class="modal">
+    <div class="modal-header"><h3>年休設定 <span id="lp-emp-name" style="font-weight:400;font-size:13px;color:var(--text-secondary)"></span></h3><button class="modal-close" aria-label="閉じる" onclick="closeLeaveTip();closeModal('modal-leave-profile')">✕</button></div>
+    <!-- ver.9.6.0: 計算の流れ（入力に合わせて左から順に値が入る） -->
+    <div class="lp-flow" id="lp-flow">
+      <button type="button" onclick="gotoLeaveStep(1)"><span>① 付与日</span><b></b></button>
+      <button type="button" onclick="gotoLeaveStep(2)"><span>② 働き方</span><b></b></button>
+      <button type="button" onclick="gotoLeaveStep(3)"><span>③ 付与日数</span><b></b></button>
+      <button type="button" onclick="gotoLeaveStep(4)"><span>④ 使った日数</span><b></b></button>
+      <button type="button" class="last" onclick="gotoLeaveStep(5)"><span>⑤ 今日の残り</span><b></b></button>
+    </div>
+    <div class="lp-now" id="lp-now"></div>
+    <div class="modal-body" onscroll="closeLeaveTip()">
       <input type="hidden" id="lp-emp-id">
-      <p style="font-size:11px;color:var(--text-muted);margin-bottom:14px">年休付与ロジック.xlsxのタイプA〜E判定表に基づき、週所定労働日数・年間所定労働日数・週所定労働時間の実績から自動的にタイプを判定します。従業員マスタの「年休付与日数（手動調整）」が設定されている場合は、そちらが最優先されます。</p>
+      <section class="lp-step" id="lp-step-1"><h4>① いつ付与されるか<button type="button" class="lp-q" data-tip="hire" aria-expanded="false" aria-label="付与日の説明" onclick="toggleLeaveTip(this)">?</button></h4><div id="lp-s1" style="font-size:13px"></div></section>
+      <section class="lp-step" id="lp-step-2"><h4>② 働き方のタイプ（E・A〜D）<button type="button" class="lp-q" data-tip="type" aria-expanded="false" aria-label="働き方のタイプの説明" onclick="toggleLeaveTip(this)">?</button></h4>
+        <p>年度ごとに「年間の労働日数」を入れれば判定できます。週30時間以上の人は「週の労働時間」だけで決まります。</p>
+        <div class="lp-yr" id="lp-yr-prev2">
+          <div class="lp-yr-head"><b id="lp-yr-name-prev2"></b><span id="lp-yr-use-prev2"></span></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-prev2-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
+          <div class="lp-act-line" id="lp-yr-act-prev2"></div>
+          <div id="lp-yr-bar-prev2"></div>
+          <div class="lp-ans" id="lp-yr-ans-prev2" aria-live="polite"></div>
+        </div>
+        <div class="lp-yr" id="lp-yr-prev">
+          <div class="lp-yr-head"><b id="lp-yr-name-prev"></b><span id="lp-yr-use-prev"></span></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-prev-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
+          <div class="lp-act-line" id="lp-yr-act-prev"></div>
+          <div id="lp-yr-bar-prev"></div>
+          <div class="lp-ans" id="lp-yr-ans-prev" aria-live="polite"></div>
+        </div>
+        <div class="lp-yr" id="lp-yr-cur">
+          <div class="lp-yr-head"><b id="lp-yr-name-cur"></b><span id="lp-yr-use-cur"></span></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label>週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><output id="lp-master-wd"></output><small></small></div></div>
+          <div class="lp-act-line" id="lp-yr-act-cur"></div>
+          <div id="lp-yr-bar-cur"></div>
+          <div class="lp-ans" id="lp-yr-ans-cur" aria-live="polite"></div>
+          <details class="lp-more" id="lp-months-box"><summary>月ごとの日数から、年間の日数を出す（任意）</summary>
+            <p style="margin:4px 0">計算に使うのは年間の日数だけです。12か月分そろうと、合計が上の「年間の労働日数」に自動で入ります。</p>
+            <div class="lp-months"><div><label id="lp-mlab-4" for="lp-month-4">4月</label><input type="number" id="lp-month-4" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-5" for="lp-month-5">5月</label><input type="number" id="lp-month-5" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-6" for="lp-month-6">6月</label><input type="number" id="lp-month-6" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-7" for="lp-month-7">7月</label><input type="number" id="lp-month-7" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-8" for="lp-month-8">8月</label><input type="number" id="lp-month-8" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-9" for="lp-month-9">9月</label><input type="number" id="lp-month-9" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-10" for="lp-month-10">10月</label><input type="number" id="lp-month-10" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-11" for="lp-month-11">11月</label><input type="number" id="lp-month-11" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-12" for="lp-month-12">12月</label><input type="number" id="lp-month-12" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-1" for="lp-month-1">1月</label><input type="number" id="lp-month-1" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-2" for="lp-month-2">2月</label><input type="number" id="lp-month-2" min="0" max="31" oninput="onLeaveMonthInput()"></div><div><label id="lp-mlab-3" for="lp-month-3">3月</label><input type="number" id="lp-month-3" min="0" max="31" oninput="onLeaveMonthInput()"></div></div>
+            合計 <strong id="lp-month-sum">0日</strong>　<button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveProfileMonthSum()">この合計を年間の日数に入れる</button>
+          </details>
+        </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-        <div>
-          <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:6px">判定優先ルール</label>
-          <select id="lp-priority-rule" style="width:100%" onchange="previewLeaveProfile()">
-            <option value="annual">年間所定労働日数を優先（実績）</option>
-            <option value="weekly">週所定労働日数を優先</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:6px">週所定労働時間（30時間以上でタイプE）</label>
-          <input type="number" id="lp-weekly-hours" min="0" max="80" step="0.5" placeholder="例：32" style="width:100%" oninput="previewLeaveProfile()">
-        </div>
-      </div>
-
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">当年度：月別所定労働日数（4月〜3月）<span id="lp-month-fy"></span></span>
-          <span style="font-size:12px;color:var(--text-muted)">合計: <strong id="lp-month-sum">0日</strong></span>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-4">4月</label><input type="number" id="lp-month-4" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-5">5月</label><input type="number" id="lp-month-5" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-6">6月</label><input type="number" id="lp-month-6" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-7">7月</label><input type="number" id="lp-month-7" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-8">8月</label><input type="number" id="lp-month-8" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-9">9月</label><input type="number" id="lp-month-9" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-10">10月</label><input type="number" id="lp-month-10" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-11">11月</label><input type="number" id="lp-month-11" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-12">12月</label><input type="number" id="lp-month-12" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-1">1月</label><input type="number" id="lp-month-1" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-2">2月</label><input type="number" id="lp-month-2" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px" id="lp-mlab-3">3月</label><input type="number" id="lp-month-3" min="0" max="31" style="width:100%" oninput="updateLeaveProfileMonthSum()"></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
-          <button class="btn btn-outline btn-sm" onclick="applyLeaveProfileMonthSum()">月別合計を年間所定労働日数に反映</button>
-          <div style="flex:1">
-            <label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">当年度：年間所定労働日数</label>
-            <input type="number" id="lp-annual-days" min="0" max="366" style="width:140px" oninput="previewLeaveProfile()">
-          </div>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">
-        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">前年度実績<span id="lp-prev-label"></span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">週所定労働日数</label><input type="number" id="lp-prev-weekly-days" min="0" max="7" style="width:100%" oninput="previewLeaveProfile()"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">年間所定労働日数</label><input type="number" id="lp-prev-annual-days" min="0" max="366" style="width:100%"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">週所定労働時間</label><input type="number" id="lp-prev-weekly-hours" min="0" max="80" step="0.5" style="width:100%"></div>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid var(--border);padding-top:14px">
-        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">前々年度実績<span id="lp-prev2-label"></span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">週所定労働日数</label><input type="number" id="lp-prev2-weekly-days" min="0" max="7" style="width:100%" oninput="previewLeaveProfile()"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">年間所定労働日数</label><input type="number" id="lp-prev2-annual-days" min="0" max="366" style="width:100%"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">週所定労働時間</label><input type="number" id="lp-prev2-weekly-hours" min="0" max="80" step="0.5" style="width:100%"></div>
-        </div>
-      </div>
-      <!-- ver.9.4.0: 確定したシフトから集計した実績 -->
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">
-        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px">シフトからの実績（確定したシフトから自動で集計）</div>
-        <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px">出勤した日と年休の日（どちらも所定労働日）を数えます。仮確定は数えません。「反映」を押すと、その年度の欄に入ります（保存するまで確定しません）。</p>
-        <div id="lp-shift-actuals" style="font-size:12px">読み込み中…</div>
-      </div>
-      <!-- ver.9.1.0: 取得実績と本日時点の残 -->
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:6px">
-        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">年休の取得実績（その年度の4月〜翌3月に取った日数）</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">2024年度</label><input type="number" id="lp-used-2024" min="0" max="60" step="0.5" style="width:100%" oninput="previewLeaveProfile()"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">2025年度</label><input type="number" id="lp-used-2025" min="0" max="60" step="0.5" style="width:100%" oninput="previewLeaveProfile()"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">2026年度</label><input type="number" id="lp-used-2026" min="0" max="60" step="0.5" style="width:100%" oninput="previewLeaveProfile()"></div>
-          <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:3px">2024年度はじめの繰越（任意）</label><input type="number" id="lp-carry" min="0" max="40" step="0.5" style="width:100%" oninput="previewLeaveProfile()"></div>
-        </div>
-        <div id="lp-preview" style="margin-top:12px"></div>
-      </div>
-      <span class="error-msg" id="lp-error" style="display:block;margin-top:12px"></span>
+        <details class="lp-more"><summary>判定の優先ルールを変える（通常は変更不要）</summary>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><select id="lp-priority-rule" aria-label="判定の優先ルール" onchange="previewLeaveProfile()">
+            <option value="annual">年間の労働日数を優先（実績）</option>
+            <option value="weekly">週の労働日数を優先（契約）</option>
+          </select><button type="button" class="lp-q" data-tip="rule" aria-expanded="false" aria-label="判定の優先ルールの説明" onclick="toggleLeaveTip(this)">?</button></div>
+        </details>
+      </section>
+      <section class="lp-step" id="lp-step-3"><h4>③ 何日付与されるか<button type="button" class="lp-q" data-tip="grant" aria-expanded="false" aria-label="付与日数の説明" onclick="toggleLeaveTip(this)">?</button></h4><p>②のタイプと勤続年数が交わるマスが、付与日数です。</p><div id="lp-s3"></div></section>
+      <section class="lp-step" id="lp-step-4"><h4>④ 使った日数<button type="button" class="lp-q" data-tip="used" aria-expanded="false" aria-label="使った日数の説明" onclick="toggleLeaveTip(this)">?</button></h4><p>その年度の4月〜翌3月に取った年休の日数です。期限の早い付与分から順に引きます。</p>
+        <div class="lp-used"><div class="lp-f"><label for="lp-used-2024">2024年度<button type="button" class="lp-q" data-tip="used" aria-expanded="false" aria-label="2024年度の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-used-2024" min="0" max="60" step="0.5" data-hit="4" data-tip="used" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-used-2025">2025年度<button type="button" class="lp-q" data-tip="used" aria-expanded="false" aria-label="2025年度の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-used-2025" min="0" max="60" step="0.5" data-hit="4" data-tip="used" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-used-2026">2026年度<button type="button" class="lp-q" data-tip="used" aria-expanded="false" aria-label="2026年度の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-used-2026" min="0" max="60" step="0.5" data-hit="4" data-tip="used" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
+        <details class="lp-more" id="lp-carry-box"><summary>2024年3月以前の残りがある場合（任意）</summary><div style="max-width:260px;margin-top:6px"><div class="lp-f"><label for="lp-carry">2024年度はじめの繰越<button type="button" class="lp-q" data-tip="carry" aria-expanded="false" aria-label="2024年度はじめの繰越の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-carry" min="0" max="40" step="0.5" data-hit="4" data-tip="carry" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div></details>
+      </section>
+      <section class="lp-step" id="lp-step-5" style="padding-bottom:0"><h4>⑤ 今日の残り<button type="button" class="lp-q" data-tip="remain" aria-expanded="false" aria-label="今日の残りの説明" onclick="toggleLeaveTip(this)">?</button></h4><div id="lp-preview"></div></section>
+      <span class="error-msg" id="lp-error" role="alert" style="display:block;margin-top:12px"></span>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal('modal-leave-profile')">キャンセル</button>
+      <button class="btn btn-outline" onclick="closeLeaveTip();closeModal('modal-leave-profile')">キャンセル</button>
       <button class="btn btn-primary" onclick="saveLeaveProfile()">保存</button>
     </div>
   </div>
+  <div class="lp-tip" id="lp-tip" role="status" hidden></div>
 </div>
 
 <!-- ver.9.2.2: 初期パスワードの発行（一括） -->
@@ -1851,7 +1908,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.5.0';
+const APP_VERSION = '9.6.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -5051,30 +5108,195 @@ async function saveEmployeeEdit() {
 ================================================================ */
 // ver.9.1.0: 年休設定の画面の入力から、本日時点の残を計算して表示する（保存前の確認用）
 function leaveProfileFromModal() {
-  const num=(id,dec)=>{ const v=String(document.getElementById(id)?.value??'').trim(); if(v==='') return null; const n=Number(v); return Number.isFinite(n)?n:null; };
+  const num=id=>{ const v=String(document.getElementById(id)?.value??'').trim(); if(v==='') return null; const n=Number(v); return Number.isFinite(n)?n:null; };
   const months=[]; for(let i=1;i<=12;i++) months.push(num(`lp-month-${i}`));
   const raw={ years:{}, carry: document.getElementById('lp-carry')?.value ?? '' };
   LEAVE_HIST_YEARS.forEach(y=>{ raw.years[y]={ used: document.getElementById(`lp-used-${y}`)?.value ?? '' }; });
+  // 3つとも空欄か0なら「未入力」（保存のときと同じ扱い）
+  const grp=pre=>{ const g=[num(`lp-${pre}-weekly-days`)||null, num(`lp-${pre}-annual-days`), num(`lp-${pre}-weekly-hours`)]; return g.some(Boolean) ? g : [null,null,null]; };
+  const a=grp('prev'), b=grp('prev2');
   return {
     leavePriorityRule: document.getElementById('lp-priority-rule').value==='weekly' ? 'weekly' : 'annual',
     weeklyScheduledHours: num('lp-weekly-hours'), annualScheduledDays: num('lp-annual-days'), monthlyScheduledDays: months,
-    prevYearWeeklyDays: num('lp-prev-weekly-days')||null, prevYearAnnualDays: num('lp-prev-annual-days'), prevYearWeeklyHours: num('lp-prev-weekly-hours'),
-    prev2YearWeeklyDays: num('lp-prev2-weekly-days')||null, prev2YearAnnualDays: num('lp-prev2-annual-days'), prev2YearWeeklyHours: num('lp-prev2-weekly-hours'),
+    prevYearWeeklyDays:a[0], prevYearAnnualDays:a[1], prevYearWeeklyHours:a[2],
+    prev2YearWeeklyDays:b[0], prev2YearAnnualDays:b[1], prev2YearWeeklyHours:b[2],
     _histRaw: raw
   };
 }
+/* ================================================================
+   ver.9.6.0 年休設定：入力に合わせて計算が①〜⑤の順に進む画面
+   ・計算そのものは Leave（determineCategory / grantSchedule / buildLedger）を使う。ここは途中経過の表示だけを行う
+================================================================ */
+const LEAVE_TENURE = ['6か月','1年6か月','2年6か月','3年6か月','4年6か月','5年6か月','6年6か月〜'];
+const LEAVE_TYPE_NOTE = { E:'フルタイム相当', A:'週4日相当', B:'週3日相当', C:'週2日相当', D:'週1日相当', '対象外':'付与なし' };
+const LEAVE_TIPS = {
+  hire:{ t:'付与日', use:'入社日から、付与日と勤続年数を決めます。', eff:'4〜9月入社は最初の10/1、10〜3月入社は最初の4/1が1回目。2回目からは毎年4/1です。', how:'ここでは変更できません。入社日は、従業員マスタの「編集」で直します。' },
+  type:{ t:'働き方のタイプ', use:'付与日数の表の、どの行を使うかを決めます。', eff:'「週の労働時間 → 年間の労働日数 → 週の労働日数」の順に見て、先に決まったものを使います。', how:'1年度につき、どれか1つが入っていれば判定できます。' },
+  hours:{ t:'週の労働時間', use:'30時間以上かどうかだけを見ます。30時間以上なら、日数に関係なくタイプEです。', eff:'30時間未満のときは、日数での判定に進みます。', how:'残業を除く、1週間あたりの時間です。30時間に届かないことが明らかなら、空欄でもかまいません。' },
+  annual:{ t:'年間の労働日数', use:'その年度の働き方のタイプを決めます（217日以上E／169〜216日A／121〜168日B／73〜120日C／48〜72日D／48日未満は付与なし）。', eff:'原則として、翌年度の4/1の付与に使います。1回目の付与だけは、付与日と同じ年度（なければ前の年度）の値です。', how:'出勤した日と、年休を取った日の合計です。1年に満たないときは、1年分に換算した日数を入れます。' },
+  weekly:{ t:'週の労働日数', use:'年間の労働日数が空欄のときに、代わりにタイプを決めます（5日以上E／4日A／3日B／2日C／1日D）。', eff:'年間の日数が入っていれば使いません（優先ルールが「年間」のとき）。', how:'契約上の1週間の日数です。空欄なら、従業員マスタの日数を使います。' },
+  rule:{ t:'判定の優先ルール', use:'年間と週の両方が入っているとき、どちらでタイプを決めるかを選びます。', eff:'この人の、すべての付与に効きます。週30時間以上の人には影響しません。', how:'日数がシフトで変わる人は「年間」。契約で週の日数が決まっている人は「週」も選べます。' },
+  grant:{ t:'付与日数', use:'②のタイプと勤続年数を、付与日数の表に当てはめます。', eff:'色のついたマスが今も使える付与、点線のマスが次回の見込みです。', how:'入力は不要です。日数を直接決めたいときは、「年休台帳」で指定します。' },
+  used:{ t:'使った日数', use:'付与日数から引いて、残りを出します。', eff:'期限の早い付与分から先に引きます。', how:'空欄の年度は、シフトに入っている年休を数えます。取っていない年度は 0 を入れてください。' },
+  carry:{ t:'2024年度はじめの繰越', use:'2024年度に使った日数を、先にここから引きます。', eff:'2025/3/31で期限が切れます。今の残りに直接は足されませんが、その分だけ2024年度以降の付与が減らずに残ります。', how:'わかる場合だけ入れます。' },
+  remain:{ t:'今日の残り', use:'付与ごとに「付与 − 使った日数」を出し、期限内の分を合計します。', eff:'年休は、付与日から2年で期限が切れます。', how:'今日より後の年休（予定）は、まだ引いていません。' }
+};
+// タイプの決まり方（Leave.determineCategory と同じ順番で、決め手になった項目を返す）
+function explainLeaveType(pf) {
+  const cat=Leave.determineCategory(pf), has=v=>v!=null && v!=='';
+  if(has(pf.weeklyHours) && Number(pf.weeklyHours)>=30) return { cat, by:'hours', text:`週${pf.weeklyHours}時間（30時間以上）` };
+  if(pf.priorityRule==='annual' && has(pf.annualDays)) return { cat, by:'annual', text:`年間${pf.annualDays}日` };
+  return { cat, by:'weekly', text: has(pf.weeklyDays) ? `週${pf.weeklyDays}日` : '週の日数が未登録（週5日として計算）' };
+}
+// 画面の入力から、①〜⑤の途中経過をまとめて作る
+function buildLeaveSteps(emp, usage) {
+  const L=Leave.buildLedger(emp, usage), fy=leaveFy(L.today), Y=leaveYearsOf(emp);
+  const sched=Leave.grantSchedule(emp.hireDate,'2099-12-31'), first=sched[0]?.date;
+  const info=(date,idx,g)=>{
+    const pf=leaveProfileForGrant(emp,date,first), ex=explainLeaveType(pf), src=/^fy\d+$/.test(pf.source)?Number(pf.source.slice(2)):null;
+    let want = date===first ? Math.min(leaveFy(date),fy) : leaveFy(date)-1;  // 本来使う年度
+    if(date===first && src===leaveFy(date)-1) want=src;                       // 1回目は前の年度の値でもよい
+    if(want<fy-2 && src!==want) want=Math.max(leaveFy(date),fy-2);                                         // 入力欄が無い年度
+    const auto=!g || g.source==='auto';
+    return { date, idx, src, want, ex, auto, tmp: auto && src!==want };
+  };
+  const grants=L.grants.filter(g=>g.source!=='carry').map(g=>({ ...g, ...info(g.date,g.idx,g) }));
+  const ns=sched.find(g=>g.date>L.today);
+  let next=null;
+  if(ns){ next=info(ns.date,ns.idx); next.days=Leave.GRANT_TABLE[Leave.CATEGORY_TO_WD[next.ex.cat]??5][ns.idx]; }
+  const cur=[...grants].reverse()[0]||null;
+  return { L, fy, Y, grants, next, cur, first };
+}
+const lpD = ds => ds.replace(/-/g,'/').replace(/\/0/g,'/');
+function lpYearBar(days) {
+  const seg=[['対象外',0,48],['D',48,73],['C',73,121],['B',121,169],['A',169,217],['E',217,260]], max=260;
+  const v=Math.min(Math.max(days,0),max);
+  return `<div class="lp-bar" aria-hidden="true">${seg.map(([n,a,b],i)=>`<i style="width:${(b-a)/max*100}%"${days>=a&&(days<b||i===5)?' class="on"':''}>${n}</i>`).join('')}<u style="left:${Math.min(Math.max(v/max*100,4),96)}%">${days}日</u></div>`
+    + `<div class="lp-scale" aria-hidden="true">${seg.map(([n,a,b])=>`<em style="width:${(b-a)/max*100}%">${a}</em>`).join('')}</div>`;
+}
+// 範囲外の値は、その場で欄の下に示す
+function checkLeaveField(el) {
+  const v=el.value.trim(), n=Number(v), mx=Number(el.max), half=el.step==='0.5'; let m='';
+  if(el.validity?.badInput) m='数字で入力してください';
+  else if(v!=='' && (n<0||n>mx)) m=`0〜${mx}で入力してください`;
+  else if(v!=='' && !Number.isInteger(half?n*2:n)) m=half?'0.5単位で入力してください':'整数で入力してください';
+  el.setAttribute('aria-invalid', m?'true':'false');
+  return m;
+}
 function previewLeaveProfile() {
-  const id=document.getElementById('lp-emp-id').value;
-  const e=AppState.employees.find(x=>x.id===id); const box=document.getElementById('lp-preview'); if(!e||!box) return;
-  if(!e.hireDate){ box.innerHTML='<p style="font-size:12px;color:var(--danger)">入社日が未登録のため、残日数を計算できません（従業員の編集で登録してください）。</p>'; return; }
-  const p=leaveProfileFromModal();
-  const cur=parseLeaveHistory(e.leaveHistory);
+  const $=id=>document.getElementById(id), esc=Security.escapeHtml;
+  const e=AppState.employees.find(x=>x.id===$('lp-emp-id').value); if(!e||!$('lp-preview')) return;
+  const p=leaveProfileFromModal(), cur=parseLeaveHistory(e.leaveHistory);
   const raw={ years:{}, carry:p._histRaw.carry===''?null:p._histRaw.carry };
   LEAVE_HIST_YEARS.forEach(y=>{ const u=p._histRaw.years[y].used; raw.years[y]={...(cur.years[y]||{}), used: u===''?null:u}; });
   const tmp={...e, ...p, leaveHistory: parseLeaveHistory(raw)}; delete tmp._histRaw;
-  const L=Leave.buildLedger(tmp, (AppState._leaveUsageMap||{})[e.id]||[]);
-  box.innerHTML = leaveSummaryHtml(L) + `<details style="font-size:12px"><summary style="cursor:pointer;color:var(--text-secondary)">付与ごとの内訳を見る</summary>${leaveLedgerTableHtml(L)}</details>`;
+  const usage=(AppState._leaveUsageMap||{})[e.id]||[];
+  const S=buildLeaveSteps(tmp, usage), {L,fy,grants,next}=S;
+  AppState._lpSteps=S;
+  const live=grants.filter(g=>!g.expired);
+  const src=g=> g.src ? `${g.src}年度` : '従業員マスタ';
+
+  // ① 付与日
+  const f=S.cur;
+  $('lp-s1').innerHTML = !e.hireDate ? '<span style="color:var(--danger)">入社日が未登録のため、計算を始められません。従業員マスタの「編集」で登録してください。</span>'
+    : `入社日 <b>${lpD(e.hireDate)}</b>　→　${f?`直近の付与 <b>${lpD(f.date)}</b>（勤続${LEAVE_TENURE[f.idx]}として）`:'まだ付与はありません'}${next?`　→　次回 <b>${lpD(next.date)}</b>`:''}`;
+
+  // ② 働き方のタイプ
+  [['prev2',fy-2],['prev',fy-1],['cur',fy]].forEach(([slot,y])=>{
+    const o=S.Y[y]||{}, box=$(`lp-yr-${slot}`), has=o.wd!=null||o.ad!=null||o.wh!=null;
+    const uses=[...grants.filter(g=>g.auto&&!g.expired), ...(next?[next]:[])].filter(g=>g.want===y);
+    const old=grants.filter(g=>g.auto&&g.expired&&g.want===y);
+    const before=!!e.hireDate && e.hireDate>`${y+1}-03-31`;
+    const pf={weeklyDays:o.wd??e.weeklyDays, annualDays:o.ad??null, weeklyHours:o.wh??null, priorityRule:tmp.leavePriorityRule}, ex=explainLeaveType(pf);
+    $(`lp-yr-name-${slot}`).textContent=`${y}年度`;
+    $(`lp-yr-use-${slot}`).textContent = before ? '入社前のため入力は不要です' : uses.length ? `${uses.map(g=>lpD(g.date)).join('・')} の付与に使います` : old.length ? `${old.map(g=>lpD(g.date)).join('・')} の付与（期限切れ）に使います` : e.hireDate ? '今の計算では使いません（入力は不要です）' : '';
+    box.classList.toggle('idle', !uses.length && !old.length && !has);
+    const [H,A,W]=[...box.querySelectorAll('.lp-f')];
+    const note=(F,unused,msg)=>{ const inp=F.querySelector('input'), bad=inp?checkLeaveField(inp):''; F.classList.toggle('unused',unused&&!bad); F.querySelector('small').textContent=bad||msg; };
+    const wk=tmp.leavePriorityRule==='weekly', byH=has&&ex.by==='hours', byA=has&&ex.by==='annual';
+    note(H,false, o.wh==null?'30時間以上ならタイプE':byH?'30時間以上 → タイプEに決定':'30時間未満 → 日数で判定');
+    note(A,byH||wk, byH?'週30時間以上のため使いません':wk?'「週を優先」のため使いません':o.ad!=null?'この日数で判定':'');
+    note(W,byH||byA, byH?'週30時間以上のため使いません':byA?'年間の日数で判定するため使いません':slot==='cur'?'従業員マスタの値':`空欄なら従業員マスタの週${e.weeklyDays||5}日`);
+    if(slot==='cur') $('lp-master-wd').textContent = e.weeklyDays ? `週${e.weeklyDays}日` : '未登録（週5日として計算）';
+    $(`lp-yr-bar-${slot}`).innerHTML = byA ? lpYearBar(o.ad) : '';
+    const g=uses[0]||old[0];
+    $(`lp-yr-ans-${slot}`).innerHTML = has ? `${esc(ex.text)} <span class="to">→</span> <span class="lp-ty">${ex.cat==='対象外'?'対象外':'タイプ'+ex.cat}</span> <span class="to">${LEAVE_TYPE_NOTE[ex.cat]}</span>`
+      : g && !before ? `<span class="to">未入力のため、${esc(src(g))}の${esc(g.ex.text)}で仮に計算 →</span> <span class="lp-ty tmp">${g.ex.cat==='対象外'?'対象外':'タイプ'+g.ex.cat}</span>` : '';
+  });
+
+  // ③ 付与日数
+  const kinds=['E','A','B','C','D'], lab={manual:'日数を直接指定',cat:'区分を直接指定',override:'従業員マスタの手動調整'};
+  const mark=(c,i)=>{ const on=live.some(g=>g.auto&&g.ex.cat===c&&g.idx===i), nx=next&&next.ex.cat===c&&next.idx===i; return on||nx?` class="${on?'on':''}${nx?' next':''}"`:''; };
+  const line=(g,isNext)=>`<div${isNext?' class="off"':''}><span>${lpD(g.date)}${isNext?'（次回の見込み）':''}</span>`
+    + (g.auto ? `<span>${g.ex.cat==='対象外'?'対象外':'タイプ'+g.ex.cat} × 勤続${LEAVE_TENURE[g.idx]}</span>` : `<span>${lab[g.source]||'手動'}</span>`)
+    + `<span>＝ <b>${g.days}日</b></span><small>${g.auto?`${src(g)}の${esc(g.ex.text)}で判定${g.tmp?'（仮）':''}`:'②の入力では変わりません'}</small></div>`;
+  $('lp-s3').innerHTML = !e.hireDate ? '' : `<div class="lp-eq">${live.map(g=>line(g)).join('')}${next?line(next,true):''}</div>`
+    + `<div class="lp-mx-wrap"><table class="lp-mx"><thead><tr><th></th>${LEAVE_TENURE.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${kinds.map(c=>`<tr><th>${c}　${LEAVE_TYPE_NOTE[c]}</th>${Leave.GRANT_TABLE[Leave.CATEGORY_TO_WD[c]].map((d,i)=>`<td${mark(c,i)}>${d}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+  // ④ 使った日数
+  const cut=leaveCutover(e);
+  LEAVE_HIST_YEARS.forEach(y=>{ const el=$(`lp-used-${y}`), bad=checkLeaveField(el);
+    const n=new Set(usage.filter(d=>leaveFy(d)===y && d<=L.today && d>=LEAVE_WINDOW_START)).size;
+    el.parentElement.querySelector('small').textContent = bad || (`${y}-04-01`>=cut ? 'シフトの年休を数えます' : el.value.trim()==='' ? `空欄：シフトの年休 ${n}日を数えています` : '入力した日数で計算'); });
+  { const el=$('lp-carry'); el.parentElement.querySelector('small').textContent=checkLeaveField(el); }
+
+  // ⑤ 残り
+  const base=e.hireDate ? Leave.buildLedger(e, usage).balance : 0;
+  const all=L.grants.filter(g=>!g.future);
+  $('lp-preview').innerHTML = !e.hireDate ? '' : `<div class="lp-eq">${all.map(g=>`<div${g.expired?' class="off"':''}><span>${g.source==='carry'?'2024年度はじめの繰越':lpD(g.date)+' 付与'}</span><span>${g.days}日 − 使用 ${g.used}日 ＝ <b>${g.remain}日</b></span><small>${g.expired?`${lpD(g.expire)}で期限切れ（残りに含めません）`:`${lpD(g.expire)}まで`}</small></div>`).join('')}`
+    + `<div class="sum"><span>今日の残り</span><span>${live.map(g=>g.remain).join(' ＋ ')||0}${live.length>1?' ＝':''} ${live.length>1?`<b>${L.balance}日</b>`:'日'}</span><small>${base!==L.balance?`保存されている値では ${base}日`:''}</small></div></div>`
+    + (L.warnings.length?`<div class="lv-warn">${L.warnings.map(w=>esc(w)).join('<br>')}</div>`:'')
+    + `<p style="font-size:12px;color:var(--text-secondary)">${L.fiveDay?`年5日の取得義務：<b style="color:${L.fiveDay.done?'var(--confirmed)':'var(--danger)'}">${L.fiveDay.used}/5日</b>（${lpD(L.fiveDay.from)}〜${lpD(L.fiveDay.to)}${L.fiveDay.approx?'・年度の合計で判定':''}）`:''}${L.planned?`　今日より後の年休（予定）：${L.planned}日`:''}</p>`;
+
+  // 上の「計算の流れ」
+  const tot=live.reduce((t,g)=>t+g.days,0), used=live.reduce((t,g)=>t+g.used,0), any=!!e.hireDate;
+  const c=f||next, tname=!c?'':!c.auto?'手動':c.ex.cat==='対象外'?'対象外':'タイプ'+c.ex.cat;
+  const vals=[ any?(c?lpD(c.date):'—'):'入社日なし', any?tname:'—', !any?'—':live.length||!next?`${tot}日`:`次回 ${next.days}日`, any?`${used?'−':''}${used}日`:'—', any?`${L.balance}日`:'—' ];
+  const tmpFlag=live.some(g=>g.tmp)||(!live.length&&next?.tmp);
+  const last=AppState._lpLast;
+  [...$('lp-flow').children].forEach((b,i)=>{
+    b.querySelector('b').textContent=vals[i]+((i===1||i===2)&&any&&tmpFlag?'（仮）':'');
+    b.classList.toggle('wait',!any&&i<4); b.classList.toggle('tmp',any&&(i===1||i===2)&&tmpFlag);
+    if(last && last[i]!==vals[i]){ b.classList.remove('lp-pulse'); void b.offsetWidth; b.style.animationDelay=`${i*90}ms`; b.classList.add('lp-pulse'); }
+  });
+  AppState._lpLast=vals;
+  renderLeaveNow();
 }
+// いま入力している項目が、どの計算に効くか
+function focusLeaveField(el) { AppState._lpFocus=el; renderLeaveNow(); }
+function renderLeaveNow() {
+  const el=AppState._lpFocus, S=AppState._lpSteps, now=document.getElementById('lp-now'); if(!now||!S) return;
+  const hit=el?Number(el.dataset.hit):0;
+  [...document.getElementById('lp-flow').children].forEach((b,i)=>b.classList.toggle('hit', !!hit && (i+1===hit || (hit===2 && i===2) || i===4)));
+  if(!el){
+    const miss=[...new Set([...S.grants.filter(g=>!g.expired&&g.tmp), ...(!S.grants.length&&S.next?.tmp?[S.next]:[])].map(g=>g.want))].filter(y=>y>=S.fy-2&&y<=S.fy);
+    now.textContent = !S.first ? '入社日を登録すると、計算が始まります。' : miss.length ? `あと ${miss.map(y=>y+'年度').join('・')} の年間の労働日数を入れると、「仮」が取れます。` : '今日の残りの計算に必要な項目は、そろっています。「?」で各項目の使い道が見られます。';
+    return;
+  }
+  const y = /prev2/.test(el.id)?S.fy-2 : /prev/.test(el.id)?S.fy-1 : S.fy;
+  if(hit===4){ now.textContent=`${LEAVE_TIPS[el.dataset.tip].t} → ④で付与から引く → ⑤ 今日の残り`; return; }
+  const us=[...S.grants.filter(g=>g.auto),...(S.next?[S.next]:[])].filter(g=>g.want===y);
+  const unused=el.closest('.lp-f').classList.contains('unused');
+  now.textContent = unused ? `${LEAVE_TIPS[el.dataset.tip].t}：${el.parentElement.querySelector('small').textContent}`
+    : us.length ? `${y}年度の${LEAVE_TIPS[el.dataset.tip].t} → ② タイプ → ③ ${us.map(g=>lpD(g.date)).join('・')} の付与日数${us.every(g=>g.date>S.L.today)?'（今日の残りは変わりません）':' → ⑤ 今日の残り'}`
+    : `${y}年度の値は、今の計算では使いません。`;
+}
+function gotoLeaveStep(n) { closeLeaveTip(); const b=document.querySelector('#modal-leave-profile .modal-body'), t=document.getElementById(`lp-step-${n}`); b.scrollTo({top:b.scrollTop+t.getBoundingClientRect().top-b.getBoundingClientRect().top-16, behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }
+function closeLeaveTip() {
+  const tip=document.getElementById('lp-tip'); if(!tip||tip.hidden) return;
+  tip.hidden=true; document.querySelectorAll('.lp-q[aria-expanded=true]').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+function toggleLeaveTip(btn) {
+  const open=btn.getAttribute('aria-expanded')==='true'; closeLeaveTip(); if(open) return;
+  const k=LEAVE_TIPS[btn.dataset.tip], tip=document.getElementById('lp-tip'); if(!k) return;
+  tip.innerHTML=`<strong>${k.t}</strong><dl><dt>何に使う？</dt><dd>${k.use}</dd><dt>どこに効く？</dt><dd>${k.eff}</dd><dt>入れ方</dt><dd>${k.how}</dd></dl>`;
+  tip.hidden=false; btn.setAttribute('aria-expanded','true');
+  const r=btn.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+  tip.style.left=`${Math.max(12,Math.min(r.left-20,innerWidth-w-12))}px`;
+  tip.style.top=`${r.bottom+8+h<innerHeight-8 ? r.bottom+8 : Math.max(8,r.top-h-8)}px`;
+}
+document.addEventListener('click',ev=>{ if(!ev.target.closest?.('.lp-q,.lp-tip')) closeLeaveTip(); });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeLeaveTip(); });
 /* ---------------- ver.9.4.0 シフトからの実績（年度ごと） ----------------
    ・確定したシフト（仮確定を除く）の「出勤」と「年休」を所定労働日として数える（空き番は数えない）
    ・労働時間は休憩を引いた実働（勤務確定済みは実績の時刻）。週平均＝合計時間 ÷（対象期間の日数÷7）
@@ -5114,8 +5336,7 @@ async function fetchLeaveShiftActuals(empId) {
   }
 }
 async function loadLeaveShiftActuals(empId) {
-  const box=document.getElementById('lp-shift-actuals'); if(!box) return;
-  box.textContent='読み込み中…';
+  AppState._lpActuals=null; renderLeaveShiftActuals();
   try {
     const rows=await fetchLeaveShiftActuals(empId);
     if(document.getElementById('lp-emp-id').value!==empId) return;
@@ -5124,43 +5345,31 @@ async function loadLeaveShiftActuals(empId) {
     renderLeaveShiftActuals();
   } catch(err) {
     Security.log('LEAVE_ACTUALS_ERR', err.message, 'ERROR');
-    box.innerHTML='<span style="color:var(--danger)">シフトの実績を読み込めませんでした。時間をおいて開き直してください。</span>';
+    if(document.getElementById('lp-emp-id').value===empId){ AppState._lpActuals='error'; renderLeaveShiftActuals(); }
   }
 }
+// ver.9.6.0: 確定シフトの実績を、その年度の入力欄のすぐ下に出す
 function renderLeaveShiftActuals() {
-  const box=document.getElementById('lp-shift-actuals'); const A=AppState._lpActuals||{}; if(!box) return;
-  const fy=leaveFyToday();
-  const years=[fy, fy-1, fy-2];
-  const slot={[fy]:'当年度',[fy-1]:'前年度',[fy-2]:'前々年度'};
-  const d=s=>s.slice(0,7).replace('-','/');
-  let h='<div style="overflow-x:auto"><table class="data-table lp-act" style="font-size:12px;white-space:nowrap"><thead><tr><th>年度</th><th>対象期間</th><th style="text-align:right">出勤</th><th style="text-align:right">年休</th><th style="text-align:right">所定労働日数<br><small>（実績）</small></th><th style="text-align:right">年換算の目安</th><th style="text-align:right">週平均の<br>労働時間</th></tr></thead><tbody>';
-  years.forEach(y=>{
-    const o=A[y];
-    if(!o){ h+=`<tr><td>${y}年度<br><small style="color:var(--text-muted)">${slot[y]}</small></td><td colspan="6" style="color:var(--text-muted)">確定したシフトはありません</td></tr>`; return; }
-    const est = o.full ? '—' : `${o.yearEst}日`;
-    h+=`<tr><td>${y}年度<br><small style="color:var(--text-muted)">${slot[y]}</small></td><td>${d(o.from)}〜${d(o.to)}${o.full?'':'<br><small style="color:#b45309">途中まで</small>'}</td>`
-      +`<td style="text-align:right">${o.work}日</td><td style="text-align:right">${o.annual}日</td><td style="text-align:right;font-weight:700">${o.total}日</td><td style="text-align:right">${est}</td><td style="text-align:right">${o.weeklyHours}時間</td>`
-      +`</tr><tr><td></td><td colspan="6" style="text-align:right;padding-top:0"><button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'total')">実績を反映</button>`
-      +(o.full?'':` <button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'est')" title="途中までの日数を1年分に換算した目安です">年換算を反映</button>`)
-      +(y===fy?` <button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'months')">月別に反映</button>`:'')+`</td></tr>`;
+  const fy=leaveFyToday(), A=AppState._lpActuals, d=s=>s.slice(0,7).replace('-','/');
+  [['cur',fy],['prev',fy-1],['prev2',fy-2]].forEach(([slot,y])=>{
+    const box=document.getElementById(`lp-yr-act-${slot}`); if(!box) return;
+    if(!A){ box.textContent='シフトの実績を読み込み中…'; return; }
+    if(A==='error'){ box.textContent='シフトの実績を読み込めませんでした。時間をおいて開き直してください。'; return; }
+    const o=A[y]; if(!o){ box.textContent='確定したシフトの記録はありません'; return; }
+    const b=(k,t)=>`<button type="button" class="btn btn-outline btn-sm" onclick="applyLeaveShiftActual(${y},'${k}')">${t}</button>`;
+    box.innerHTML = o.full ? `シフトの実績 ${o.total}日（うち年休${o.annual}日）・週平均${o.weeklyHours}時間 ${b('total','この値を入れる')}`
+      : `シフトの実績 ${o.total}日（${d(o.from)}〜${d(o.to)}・週平均${o.weeklyHours}時間）→ 1年に換算すると約${o.yearEst}日 ${b('est','換算した値を入れる')} ${b('total','実績のまま入れる')}`;
   });
-  h+='</tbody></table></div><p style="font-size:11px;color:var(--text-muted);margin:6px 0 0">「年換算の目安」は、途中までの日数を365日分に引き延ばした参考値です（例：6か月で60日 → 約120日）。初回の付与で「過去6か月の実績×2」とする場合などに使えます。</p>';
-  box.innerHTML=h;
 }
 function applyLeaveShiftActual(y, kind) {
   const o=(AppState._lpActuals||{})[y]; if(!o) return;
   const fy=leaveFyToday();
   const ids = y===fy ? ['lp-annual-days','lp-weekly-hours'] : y===fy-1 ? ['lp-prev-annual-days','lp-prev-weekly-hours'] : y===fy-2 ? ['lp-prev2-annual-days','lp-prev2-weekly-hours'] : null;
   if(!ids) return;
-  if(kind==='months'){
-    for(let m=1;m<=12;m++){ const el=document.getElementById(`lp-month-${m}`); if(el) el.value=o.months[m-1]||''; }
-    updateLeaveProfileMonthSum();
-    showNotif(`${y}年度の月別の日数を入れました（保存すると確定します）`);
-  } else {
-    document.getElementById(ids[0]).value = kind==='est' ? o.yearEst : o.total;
-    document.getElementById(ids[1]).value = o.weeklyHours;
-    showNotif(`${y}年度の年間所定労働日数に${kind==='est'?'年換算の目安':'実績'}（${kind==='est'?o.yearEst:o.total}日）と週平均の労働時間（${o.weeklyHours}時間）を入れました。保存すると確定します`);
-  }
+  const n = kind==='est' ? o.yearEst : o.total;
+  document.getElementById(ids[0]).value = n;
+  document.getElementById(ids[1]).value = o.weeklyHours;
+  showNotif(`${y}年度に、年間${n}日・週${o.weeklyHours}時間を入れました。保存すると確定します`);
   previewLeaveProfile();
 }
 function openLeaveProfileModal(id) {
@@ -5189,38 +5398,36 @@ function openLeaveProfileModal(id) {
   const hist = parseLeaveHistory(ev0.leaveHistory);
   LEAVE_HIST_YEARS.forEach(y=>{ const el=document.getElementById(`lp-used-${y}`); if(el) el.value = hist.years[y]?.used ?? ''; });
   document.getElementById('lp-carry').value = hist.carry ?? '';
-  // ver.9.1.0: どの年度の付与の判定に使うかを、年で表示する
-  const fy=leaveFy(fmtDate(new Date()));
-  document.getElementById('lp-prev-label').textContent=`（${fy-1}年度の実績 → ${fy}/4/1の付与の判定に使用）`;
+  const fy=leaveFyToday();
   // ver.9.3.0: 月別の欄に年を付ける（4〜12月は今年度の年、1〜3月は翌年）
   for(let mo=1;mo<=12;mo++){ const lab=document.getElementById(`lp-mlab-${mo}`); if(lab) lab.textContent=`${mo>=4?fy:fy+1}年${mo}月`; }
-  const mfy=document.getElementById('lp-month-fy'); if(mfy) mfy.textContent=`　${fy}年度`;
-  document.getElementById('lp-prev2-label').textContent=`（${fy-2}年度の実績 → ${fy-1}/4/1以前の付与の判定に使用。前年度が空欄のときも使用）`;
   document.getElementById('lp-error').style.display='none';
+  AppState._lpActuals=null; AppState._lpLast=null;
+  document.getElementById('lp-months-box').open=false;
+  document.getElementById('lp-carry-box').open=hist.carry!=null;
+  document.querySelector('#modal-leave-profile .modal-body').scrollTop=0;
   previewLeaveProfile();
   openModal('modal-leave-profile');
   loadLeaveShiftActuals(e.id); // ver.9.4.0
 }
 
-// 月別所定労働日数(1〜12月)の合計を表示する（年間所定労働日数への反映はボタンで明示的に行う＝既存の手動調整と同じ思想）
+// 月別の日数の合計。計算に使うのは年間の日数だけなので、12か月分そろったら年間の欄へ入れる
 function updateLeaveProfileMonthSum() {
-  let sum = 0;
-  for(let i=1;i<=12;i++){
-    const v = Number(document.getElementById(`lp-month-${i}`)?.value || 0);
-    if(!isNaN(v)) sum += v;
-  }
-  const el = document.getElementById('lp-month-sum');
-  if(el) el.textContent = `${sum}日`;
+  let sum=0, n=0;
+  for(let i=1;i<=12;i++){ const v=String(document.getElementById(`lp-month-${i}`)?.value??'').trim(); if(v!==''&&Number.isFinite(Number(v))){ sum+=Number(v); n++; } }
+  const el=document.getElementById('lp-month-sum');
+  if(el) el.textContent = `${sum}日${n&&n<12?`（${n}か月分）`:''}`;
+  return { sum, n };
 }
-
+function onLeaveMonthInput() {
+  const {sum,n}=updateLeaveProfileMonthSum();
+  if(n===12) document.getElementById('lp-annual-days').value=sum;
+  previewLeaveProfile();
+}
 function applyLeaveProfileMonthSum() {
-  let sum = 0;
-  for(let i=1;i<=12;i++){
-    const v = Number(document.getElementById(`lp-month-${i}`)?.value || 0);
-    if(!isNaN(v)) sum += v;
-  }
-  document.getElementById('lp-annual-days').value = sum;
-  showNotif('月別合計を年間所定労働日数に反映しました');
+  document.getElementById('lp-annual-days').value = updateLeaveProfileMonthSum().sum;
+  previewLeaveProfile();
+  showNotif('月別の合計を、年間の労働日数に入れました');
 }
 
 async function saveLeaveProfile() {
@@ -5237,20 +5444,20 @@ async function saveLeaveProfile() {
     return opt.decimal ? Math.round(n*2)/2 : n;
   };
   const priorityRule = document.getElementById('lp-priority-rule').value==='weekly' ? 'weekly' : 'annual';
-  const weeklyHours = val('lp-weekly-hours', '週所定労働時間', 0, 80, {decimal:true});
-  const annualDays = val('lp-annual-days', '当年度の年間所定労働日数', 0, 366);
+  const weeklyHours = val('lp-weekly-hours', `${leaveFyToday()}年度の週の労働時間`, 0, 80, {decimal:true});
+  const annualDays = val('lp-annual-days', `${leaveFyToday()}年度の年間の労働日数`, 0, 366);
   const months = [];
   for(let i=1;i<=12;i++) months.push(val(`lp-month-${i}`, `${i}月の所定労働日数`, 0, 31));
   // 前年度・前々年度：3つとも空欄か0なら「未入力」として扱う（前々年度への切り替えが正しく働くように）
   const yearGroup = (pre, label) => {
-    let wd = val(`lp-${pre}-weekly-days`, `${label}の週所定労働日数`, 0, 7);
-    let ad = val(`lp-${pre}-annual-days`, `${label}の年間所定労働日数`, 0, 366);
-    let wh = val(`lp-${pre}-weekly-hours`, `${label}の週所定労働時間`, 0, 80, {decimal:true});
+    let wd = val(`lp-${pre}-weekly-days`, `${label}の週の労働日数`, 0, 7);
+    let ad = val(`lp-${pre}-annual-days`, `${label}の年間の労働日数`, 0, 366);
+    let wh = val(`lp-${pre}-weekly-hours`, `${label}の週の労働時間`, 0, 80, {decimal:true});
     if(!wd && !ad && !wh) return [null, null, null];
     return [wd===0 ? null : wd, ad, wh];
   };
-  const [prevYearWeeklyDays, prevYearAnnualDays, prevYearWeeklyHours] = yearGroup('prev', '前年度実績');
-  const [prev2YearWeeklyDays, prev2YearAnnualDays, prev2YearWeeklyHours] = yearGroup('prev2', '前々年度実績');
+  const [prevYearWeeklyDays, prevYearAnnualDays, prevYearWeeklyHours] = yearGroup('prev', `${leaveFyToday()-1}年度`);
+  const [prev2YearWeeklyDays, prev2YearAnnualDays, prev2YearWeeklyHours] = yearGroup('prev2', `${leaveFyToday()-2}年度`);
   // ver.9.1.0: 取得実績・繰越
   const usedVals={};
   LEAVE_HIST_YEARS.forEach(y=>{ usedVals[y]=val(`lp-used-${y}`, `${y}年度の取得日数`, 0, 60, {decimal:true}); });
@@ -5302,7 +5509,7 @@ async function saveLeaveProfile() {
       e.leaveYears=payload.leave_years; e.leaveYearsStored=true; // ver.9.4.0
     }
     Security.log('LEAVE_PROFILE_EDIT', id);
-    closeModal('modal-leave-profile');
+    closeLeaveTip(); closeModal('modal-leave-profile');
     if(AppState.leaveMigDirty) delete AppState.leaveMigDirty[id]; // 一括入力の画面の未保存分は、この保存で確定
     await refreshEmployeeTableWithLeave();
     if(document.getElementById('modal-leave-migration')?.classList.contains('open')) renderLeaveMigration();
