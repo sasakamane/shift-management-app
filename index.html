@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.8.0</title>
+<title>シフト管理システム ver.9.9.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -805,6 +805,23 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 .lv-mig .lv-g{min-width:0;color:var(--text-secondary)}
 .lv-mig .lv-tmp{margin-left:3px;padding:0 4px}
 .data-table.lv-mig td.lv-st{white-space:normal;min-width:150px;padding-left:10px}
+/* ver.9.9.0 パスワードの表示・年間時間・週の移動 */
+.pw-wrap{position:relative}.pw-wrap .form-control{padding-right:76px!important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-width:60px;height:34px;border:1px solid var(--border-strong);border-radius:var(--radius);background:#fff;color:var(--text-primary);font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
+.pw-eye[aria-pressed=true]{background:var(--accent-pale);border-color:var(--accent)}
+.lp-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:768px){.lp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lv-mig thead tr:first-child th:nth-child(2){left:auto;z-index:2}.lv-mig tbody td:nth-child(2){position:static;box-shadow:none;background:transparent}
+.lv-mig tbody td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 0 var(--border)}
+.lv-mig thead tr:first-child th:first-child{left:0;z-index:4}
+.lv-mig tbody tr.lv-dirty td:first-child{background:#fffbeb}
+.lv-mig td:first-child small{display:block;font-size:10px;color:var(--text-secondary)}
+.data-table.lv-mig th,.data-table.lv-mig td{padding-left:3px;padding-right:3px}
+.lv-mig input{width:46px}.lv-mig input[data-dec]{width:54px}
+.data-table.lv-mig td.lv-st{min-width:128px;padding-left:6px}
+.dlt td.dlt-name .rq{color:var(--request,#6d28d9);font-weight:700}
+.lv-set{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 2px}
+.dlt td.p-bar-req{background:#ddd6fe}
 </style>
 </head>
 <body>
@@ -831,7 +848,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.8.0</p>
+      <p>Shift Management System ver.9.9.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -839,7 +856,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
     </div>
     <div class="form-group">
       <label>パスワード</label>
-      <input class="form-control" type="password" id="login-pw" placeholder="••••••••" maxlength="64" autocomplete="current-password">
+      <div class="pw-wrap"><input class="form-control" type="password" id="login-pw" placeholder="••••••••" maxlength="64" autocomplete="current-password"><button type="button" class="pw-eye" data-for="login-pw" aria-pressed="false" aria-label="パスワードを表示する" onclick="togglePwView(this)">表示</button></div>
     </div>
     <button class="btn-login" id="login-btn" onclick="doLogin()">ログイン</button>
     <p class="login-attempt-msg" id="login-attempt-msg"></p>
@@ -1244,7 +1261,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
       </div>
       <div class="form-group">
         <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:6px">パスワード</label>
-        <input class="form-control" type="password" id="admin-login-pw" placeholder="••••••••" maxlength="64" autocomplete="current-password" style="width:100%">
+        <div class="pw-wrap"><input class="form-control" type="password" id="admin-login-pw" placeholder="••••••••" maxlength="64" autocomplete="current-password" style="width:100%"><button type="button" class="pw-eye" data-for="admin-login-pw" aria-pressed="false" aria-label="パスワードを表示する" onclick="togglePwView(this)">表示</button></div>
       </div>
       <p class="login-attempt-msg" id="admin-login-attempt-msg" style="display:none;text-align:left;margin-top:0"></p>
     </div>
@@ -1562,7 +1579,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         <label class="btn btn-outline btn-sm" style="cursor:pointer">エクセル・CSVを取り込み<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLeaveMigrationExcel(this)"></label>
         <span id="lm-dirty" style="font-size:12px;color:#b45309;font-weight:700"></span>
       </div>
-      <p class="lv-how"><b>入れるのは、年度ごとの「年間日数」と「使った日数」が基本です。</b>点線の欄を埋めると「仮」が取れます。灰色の欄は計算に使わないため、入力は不要です。<br>エクセルに書き出して記入し、取り込むこともできます（空欄は変更しません。消すときは「-」）。2027/4/1からは、使った日数をシフトの年休から自動で数えます。</p>
+      <p class="lv-how"><b>入れるのは、年度ごとの「年間日数」と「使った日数」が基本です。</b>「年間時間」を入れると週時間が自動で入ります。点線の欄を埋めると「仮」が取れます。灰色の欄は計算に使わないため、入力は不要です。<br>エクセルに書き出して記入し、取り込むこともできます（空欄は変更しません。消すときは「-」）。2027/4/1からは、使った日数をシフトの年休から自動で数えます。</p>
       <div class="lv-sum"><span id="lm-count" aria-live="polite"></span><label><input type="checkbox" id="lm-only-tmp" onchange="renderLeaveMigration()"> 入力が残っている人だけ表示</label><label><input type="checkbox" id="lm-opt" onchange="syncLeaveMigOpt()"> 任意の列（繰越・優先ルール）も表示</label></div>
       <div class="lv-mig-wrap" id="lm-grid" onscroll="closeLeaveTip()"></div>
     </div>
@@ -1648,24 +1665,24 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
       <input type="hidden" id="lp-emp-id">
       <section class="lp-step" id="lp-step-1"><h4>① いつ付与されるか<button type="button" class="lp-q" data-tip="hire" aria-expanded="false" aria-label="付与日の説明" onclick="toggleLeaveTip(this)">?</button></h4><div id="lp-s1" style="font-size:13px"></div></section>
       <section class="lp-step" id="lp-step-2"><h4>② 働き方のタイプ（E・A〜D）<button type="button" class="lp-q" data-tip="type" aria-expanded="false" aria-label="働き方のタイプの説明" onclick="toggleLeaveTip(this)">?</button></h4>
-        <p>年度ごとに「年間の労働日数」を入れれば判定できます。週30時間以上の人は「週の労働時間」だけで決まります。</p>
+        <p>年度ごとに「年間の労働日数」を入れれば判定できます。「年間の労働時間」を入れると、週の労働時間が自動で計算されます（週30時間以上ならタイプEに決まります）。</p>
         <div class="lp-yr" id="lp-yr-prev2">
           <div class="lp-yr-head"><b id="lp-yr-name-prev2"></b><span id="lp-yr-use-prev2"></span></div>
-          <div class="lp-fields"><div class="lp-f"><label for="lp-prev2-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-prev2-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-annual-hours">年間の労働時間<button type="button" class="lp-q" data-tip="annualh" aria-expanded="false" aria-label="年間の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-annual-hours" min="0" max="4160" step="0.01" data-hit="2" data-tip="annualh" oninput="onLeaveAnnualHours(this)" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev2-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev2-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
           <div class="lp-act-line" id="lp-yr-act-prev2"></div>
           <div id="lp-yr-bar-prev2"></div>
           <div class="lp-ans" id="lp-yr-ans-prev2" aria-live="polite"></div>
         </div>
         <div class="lp-yr" id="lp-yr-prev">
           <div class="lp-yr-head"><b id="lp-yr-name-prev"></b><span id="lp-yr-use-prev"></span></div>
-          <div class="lp-fields"><div class="lp-f"><label for="lp-prev-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-prev-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-annual-hours">年間の労働時間<button type="button" class="lp-q" data-tip="annualh" aria-expanded="false" aria-label="年間の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-annual-hours" min="0" max="4160" step="0.01" data-hit="2" data-tip="annualh" oninput="onLeaveAnnualHours(this)" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-prev-weekly-days">週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-prev-weekly-days" min="0" max="7" step="1" data-hit="2" data-tip="weekly" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div></div>
           <div class="lp-act-line" id="lp-yr-act-prev"></div>
           <div id="lp-yr-bar-prev"></div>
           <div class="lp-ans" id="lp-yr-ans-prev" aria-live="polite"></div>
         </div>
         <div class="lp-yr" id="lp-yr-cur">
           <div class="lp-yr-head"><b id="lp-yr-name-cur"></b><span id="lp-yr-use-cur"></span></div>
-          <div class="lp-fields"><div class="lp-f"><label for="lp-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label>週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><output id="lp-master-wd"></output><small></small></div></div>
+          <div class="lp-fields"><div class="lp-f"><label for="lp-annual-days">年間の労働日数<button type="button" class="lp-q" data-tip="annual" aria-expanded="false" aria-label="年間の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-annual-days" min="0" max="366" step="1" data-hit="2" data-tip="annual" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-annual-hours">年間の労働時間<button type="button" class="lp-q" data-tip="annualh" aria-expanded="false" aria-label="年間の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-annual-hours" min="0" max="4160" step="0.01" data-hit="2" data-tip="annualh" oninput="onLeaveAnnualHours(this)" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label for="lp-weekly-hours">週の労働時間<button type="button" class="lp-q" data-tip="hours" aria-expanded="false" aria-label="週の労働時間の説明" onclick="toggleLeaveTip(this)">?</button></label><input type="number" id="lp-weekly-hours" min="0" max="80" step="0.5" data-hit="2" data-tip="hours" oninput="previewLeaveProfile()" onfocus="focusLeaveField(this)" onblur="focusLeaveField(null)"><small></small></div><div class="lp-f"><label>週の労働日数<button type="button" class="lp-q" data-tip="weekly" aria-expanded="false" aria-label="週の労働日数の説明" onclick="toggleLeaveTip(this)">?</button></label><output id="lp-master-wd"></output><small></small></div></div>
           <div class="lp-act-line" id="lp-yr-act-cur"></div>
           <div id="lp-yr-bar-cur"></div>
           <div class="lp-ans" id="lp-yr-ans-cur" aria-live="polite"></div>
@@ -1846,6 +1863,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
   <button type="button" class="btn btn-outline btn-sm" onclick="bulkSelectRequests()">希望をすべて選ぶ</button>
   <button type="button" class="btn btn-success btn-sm" id="bulk-req-btn" onclick="bulkConfirmRequests()">希望どおり仮確定</button>
   <button type="button" class="btn btn-primary btn-sm" id="bulk-time-btn" onclick="openBulkTimeModal()">時間を入れて仮確定</button>
+  <button type="button" class="btn btn-outline btn-sm" id="bulk-cancel-btn" onclick="bulkCancelDrafts()">仮確定を取り消す</button>
   <button type="button" class="btn btn-outline btn-sm" onclick="bulkClear()">選択を解除</button>
   <button type="button" class="btn btn-outline btn-sm" onclick="toggleBulkSelect(false)">終了</button>
 </div>
@@ -1991,7 +2009,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.8.0';
+const APP_VERSION = '9.9.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -2320,6 +2338,7 @@ function cleanLeaveYear(o) {
   const r={};
   const wd=n(o.wd,0,7), ad=n(o.ad,0,366), wh=n(o.wh,0,80,true);
   if(wd!=null) r.wd=wd; if(ad!=null) r.ad=ad; if(wh!=null) r.wh=wh;
+  { const x=o.th==null||o.th===''?NaN:Number(o.th); if(Number.isFinite(x)&&x>=0&&x<=4160) r.th=Math.round(x*100)/100; } // ver.9.9.0: 年間の労働時間（週時間の計算のもと）
   if(Array.isArray(o.m)){ const m=Array.from({length:12},(_,i)=>n(o.m[i],0,31)); if(m.some(v=>v!=null)) r.m=m; }
   return Object.keys(r).length ? r : null;
 }
@@ -2341,7 +2360,7 @@ function leaveYearsFromLegacy(r) {
 // 年度ごとのデータ → 画面で使う「当年度・前年度・前々年度」の値
 function leaveRelativeFields(Y, fy=leaveFyToday()) {
   const c=Y[fy]||{}, p=Y[fy-1]||{}, q=Y[fy-2]||{};
-  return { weeklyScheduledHours:c.wh??null, annualScheduledDays:c.ad??null, monthlyScheduledDays:c.m?[...c.m]:null,
+  return { annualScheduledHours:c.th??null, prevYearAnnualHours:p.th??null, prev2YearAnnualHours:q.th??null, weeklyScheduledHours:c.wh??null, annualScheduledDays:c.ad??null, monthlyScheduledDays:c.m?[...c.m]:null,
     prevYearWeeklyDays:p.wd??null, prevYearAnnualDays:p.ad??null, prevYearWeeklyHours:p.wh??null,
     prev2YearWeeklyDays:q.wd??null, prev2YearAnnualDays:q.ad??null, prev2YearWeeklyHours:q.wh??null };
 }
@@ -2351,6 +2370,9 @@ function leaveYearsOf(emp, fy=leaveFyToday()) {
   const has=k=>emp && emp[k]!==undefined;
   const set=(y,key,val)=>{ Y[y]={...(Y[y]||{})}; Y[y][key]=val; };
   if(has('weeklyScheduledHours')) set(fy,'wh',emp.weeklyScheduledHours);
+  if(has('annualScheduledHours')) set(fy,'th',emp.annualScheduledHours);
+  if(has('prevYearAnnualHours')) set(fy-1,'th',emp.prevYearAnnualHours);
+  if(has('prev2YearAnnualHours')) set(fy-2,'th',emp.prev2YearAnnualHours);
   if(has('annualScheduledDays')) set(fy,'ad',emp.annualScheduledDays);
   if(has('monthlyScheduledDays')) set(fy,'m',emp.monthlyScheduledDays);
   if(has('prevYearWeeklyDays')) set(fy-1,'wd',emp.prevYearWeeklyDays);
@@ -3278,6 +3300,7 @@ function timeOptions15Html(selected) {
    管理者ログインは右上のボタンから開くポップアップ（modal-admin-login）に完全分離する。
 ================================================================ */
 async function doLogin() {
+  hidePwView(); // ver.9.9.0
   const id=document.getElementById('login-id').value;
   const pw=document.getElementById('login-pw').value;
   const msg=document.getElementById('login-attempt-msg');
@@ -3307,7 +3330,7 @@ async function doLogin() {
 
 function openAdminLoginModal() {
   document.getElementById('admin-login-id').value='';
-  document.getElementById('admin-login-pw').value='';
+  document.getElementById('admin-login-pw').value=''; hidePwView();
   document.getElementById('admin-login-attempt-msg').style.display='none';
   openModal('modal-admin-login');
   setTimeout(()=>document.getElementById('admin-login-id')?.focus(), 50);
@@ -4600,12 +4623,15 @@ const LEAVE_PROFILE_COLS = [
   ['判定優先ルール', 'leavePriorityRule', 'leave_priority_rule', 'rule'],
   ['週所定労働時間', 'weeklyScheduledHours', 'weekly_scheduled_hours', 'half', 0, 80],
   ['当年度 年間所定労働日数', 'annualScheduledDays', 'annual_scheduled_days', 'int', 0, 366],
+  ['当年度 年間の労働時間', 'annualScheduledHours', null, 'dec', 0, 4160], // ver.9.9.0
   ...[4,5,6,7,8,9,10,11,12,1,2,3].map(m=>[`当年度 ${m}月の所定労働日数`, `month${m}`, null, 'int', 0, 31]), // ver.9.3.0: 4月〜3月の順
   ['前年度 週所定労働日数', 'prevYearWeeklyDays', 'prev_year_weekly_days', 'int', 0, 7],
   ['前年度 年間所定労働日数', 'prevYearAnnualDays', 'prev_year_annual_days', 'int', 0, 366],
+  ['前年度 年間の労働時間', 'prevYearAnnualHours', null, 'dec', 0, 4160],
   ['前年度 週所定労働時間', 'prevYearWeeklyHours', 'prev_year_weekly_hours', 'half', 0, 80],
   ['前々年度 週所定労働日数', 'prev2YearWeeklyDays', 'prev2_year_weekly_days', 'int', 0, 7],
   ['前々年度 年間所定労働日数', 'prev2YearAnnualDays', 'prev2_year_annual_days', 'int', 0, 366],
+  ['前々年度 年間の労働時間', 'prev2YearAnnualHours', null, 'dec', 0, 4160],
   ['前々年度 週所定労働時間', 'prev2YearWeeklyHours', 'prev2_year_weekly_hours', 'half', 0, 80],
 ];
 const LEAVE_USED_COLS = [ ...LEAVE_HIST_YEARS.map(y=>[`${y}年度 取得日数`, y, 60]), ['2024年度はじめの繰越', 'carry', 40] ];
@@ -4640,7 +4666,7 @@ async function openLeaveMigrationModal() {
 }
 /* ver.9.8.0 一括入力：1人分の「仮」と入力の状態。判定は個人の年休設定と同じ buildLeaveSteps を使う */
 const LEAVE_MIG_YEAR_KEYS = () => { const fy=leaveFyToday(); return [
-  { y:fy-2, h:'prev2YearWeeklyHours', a:'prev2YearAnnualDays' }, { y:fy-1, h:'prevYearWeeklyHours', a:'prevYearAnnualDays' }, { y:fy, h:'weeklyScheduledHours', a:'annualScheduledDays' } ]; };
+  { y:fy-2, t:'prev2YearAnnualHours', h:'prev2YearWeeklyHours', a:'prev2YearAnnualDays' }, { y:fy-1, t:'prevYearAnnualHours', h:'prevYearWeeklyHours', a:'prevYearAnnualDays' }, { y:fy, t:'annualScheduledHours', h:'weeklyScheduledHours', a:'annualScheduledDays' } ]; };
 function leaveMigState(e) {
   if(!e.hireDate) return null;
   const usage=(AppState._leaveUsageMap||{})[e.id]||[], S=buildLeaveSteps(e, usage), live=S.grants.filter(g=>!g.expired);
@@ -4675,12 +4701,12 @@ function leaveMigBalCell(st) {
 // 欄の見た目（あと必要な欄＝点線、計算に使わない欄＝灰色）と、結果の欄をそろえる
 function paintLeaveMigRow(tr, e) {
   const st=leaveMigState(e), num=k=>e[k];
-  LEAVE_MIG_YEAR_KEYS().forEach(({y,h,a})=>{
-    const H=tr.querySelector(`[data-pk="${h}"]`), A=tr.querySelector(`[data-pk="${a}"]`); if(!H||!A) return;
+  LEAVE_MIG_YEAR_KEYS().forEach(({y,h,a,t})=>{
+    const T=tr.querySelector(`[data-pk="${t}"]`), H=tr.querySelector(`[data-pk="${h}"]`), A=tr.querySelector(`[data-pk="${a}"]`); if(!H||!A) return;
     const used=st && [...st.S.grants.filter(g=>g.auto), ...(st.S.next?[st.S.next]:[])].some(g=>g.want===y);
     const byH=num(h)!=null && Number(num(h))>=30, need=!!st && st.live.some(g=>g.tmp && g.want===y);
     A.classList.toggle('lv-need', need); A.placeholder = need?'入力':'';
-    H.classList.toggle('lv-idle', !!st && !used && num(h)==null); A.classList.toggle('lv-idle', !!st && !need && (byH || (!used && num(a)==null)));
+    H.classList.toggle('lv-idle', !!st && !used && num(h)==null); T.classList.toggle('lv-idle', !!st && !used && num(t)==null); A.classList.toggle('lv-idle', !!st && !need && (byH || (!used && num(a)==null)));
     A.title = byH ? '週30時間以上のため使いません' : !st||used ? '' : (e.hireDate>`${y+1}-03-31` ? '入社前のため不要です' : '今の計算では使いません');
     H.title = A.title && !byH ? A.title : '';
   });
@@ -4699,22 +4725,22 @@ function renderLeaveMigration() {
   const esc=Security.escapeHtml, Y=LEAVE_MIG_YEAR_KEYS(), only=document.getElementById('lm-only-tmp').checked, q=(k,l)=>`<button type="button" class="lp-q" data-tip="${k}" aria-expanded="false" aria-label="${l}の説明" onclick="toggleLeaveTip(this)">?</button>`;
   closeLeaveTip();
   const emps=leaveMigTargets().map(leaveEmpView).filter(e=>{ if(!only) return true; const st=leaveMigState(e); return !st || st.tmp || st.noUsed.length; });
-  let h=`<table class="data-table lv-mig"><thead><tr><th rowspan="2">番号</th><th rowspan="2">氏名</th><th rowspan="2">入社日${q('hire','入社日')}</th>`
-    + Y.map(o=>`<th colspan="2" class="lv-yh">${o.y}年度の働き方<small>主に${o.y+1}/4/1の付与</small></th>`).join('')
+  let h=`<table class="data-table lv-mig"><thead><tr><th rowspan="2" style="text-align:left">氏名<small>番号</small></th><th rowspan="2">入社日${q('hire','入社日')}</th>`
+    + Y.map(o=>`<th colspan="3" class="lv-yh">${o.y}年度の働き方<small>主に${o.y+1}/4/1の付与</small></th>`).join('')
     + `<th colspan="${LEAVE_HIST_YEARS.length}" class="lv-yh">使った日数${q('used','使った日数')}</th><th rowspan="2" class="lv-opt">繰越${q('carry','繰越')}</th><th rowspan="2" class="lv-opt">優先${q('rule','判定の優先ルール')}</th>`
-    + `<th colspan="2" class="lv-yh">付与日数${q('bulkgrant','付与日数')}</th><th rowspan="2">今日の残り${q('remain','今日の残り')}</th><th rowspan="2">入力の状態${q('tmp','入力の状態')}</th><th rowspan="2"></th></tr><tr>`
-    + Y.map(()=>`<th class="lv-yl">週時間${q('hours','週の労働時間')}</th><th>年間日数${q('annual','年間の労働日数')}</th>`).join('')
+    + `<th colspan="2" class="lv-yh">付与日数${q('bulkgrant','付与日数')}</th><th rowspan="2">今日の残り${q('remain','今日の残り')}</th><th rowspan="2">入力の状態${q('tmp','入力の状態')}</th></tr><tr>`
+    + Y.map((_,i)=>`<th class="lv-yl">年間日数${i?'':q('annual','年間の労働日数')}</th><th>年間時間${i?'':q('annualh','年間の労働時間')}</th><th>週時間${i?'':q('hours','週の労働時間')}</th>`).join('')
     + LEAVE_HIST_YEARS.map((y,i)=>`<th${i?'':' class="lv-yl"'}>${y}年度</th>`).join('') + `<th class="lv-yl">昨年度</th><th>今年度</th></tr></thead><tbody>`;
   if(!emps.length) h+=`<tr><td colspan="20" style="text-align:center;color:var(--text-secondary);padding:30px">${only?'入力が必要な人はいません':'対象の従業員がいません'}</td></tr>`;
   emps.forEach(e=>{
     const hist=parseLeaveHistory(e.leaveHistory), k=esc(e.id), nm=esc(e.name);
-    h+=`<tr data-emp="${k}" class="${AppState.leaveMigDirty[e.id]?'lv-dirty':''}"><td class="mono">${k}</td><td style="white-space:nowrap">${nm}</td><td>${e.hireDate?esc(fmtJpSlash(e.hireDate)):'<span style="color:var(--danger)">未登録</span>'}</td>`
-      + Y.map(o=>`<td class="lv-yl"><input type="number" data-pk="${o.h}" min="0" max="80" step="0.5" value="${e[o.h]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の週の労働時間"></td><td><input type="number" data-pk="${o.a}" data-int="1" min="0" max="366" step="1" value="${e[o.a]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の年間の労働日数"></td>`).join('')
+    h+=`<tr data-emp="${k}" class="${AppState.leaveMigDirty[e.id]?'lv-dirty':''}"><td style="white-space:nowrap">${nm}<small>${k}　<button type="button" class="lv-set" onclick="openLeaveProfileModal('${k}')" aria-label="${nm}の年休設定を開く">設定</button></small></td><td>${e.hireDate?esc(fmtJpSlash(e.hireDate)):'<span style="color:var(--danger)">未登録</span>'}</td>`
+      + Y.map(o=>`<td class="lv-yl"><input type="number" data-pk="${o.a}" data-int="1" min="0" max="366" step="1" value="${e[o.a]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の年間の労働日数"></td><td><input type="number" data-pk="${o.t}" data-dec="1" min="0" max="4160" step="0.01" value="${e[o.t]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の年間の労働時間"></td><td><input type="number" data-pk="${o.h}" min="0" max="80" step="0.5" value="${e[o.h]??''}" oninput="onLeaveMigProfileInput(this)" aria-label="${nm} ${o.y}年度の週の労働時間"></td>`).join('')
       + LEAVE_HIST_YEARS.map((y,i)=>`<td${i?'':' class="lv-yl"'}><input type="number" data-k="used" data-y="${y}" min="0" max="60" step="0.5" value="${hist.years[y]?.used??''}" oninput="onLeaveMigInput(this)" aria-label="${nm} ${y}年度に使った日数"></td>`).join('')
       + `<td class="lv-opt"><input type="number" data-k="carry" min="0" max="40" step="0.5" value="${hist.carry??''}" oninput="onLeaveMigInput(this)" aria-label="${nm} 2024年度はじめの繰越"></td>`
       + `<td class="lv-opt"><select data-pk="leavePriorityRule" onchange="onLeaveMigProfileInput(this)" aria-label="${nm} 判定の優先ルール"><option value="annual"${e.leavePriorityRule!=='weekly'?' selected':''}>年間</option><option value="weekly"${e.leavePriorityRule==='weekly'?' selected':''}>週</option></select></td>`
       + `<td class="lv-pgrant lv-yl"></td><td class="lv-grant"></td><td class="lv-bal" style="white-space:nowrap"></td><td class="lv-st"></td>`
-      + `<td><button type="button" class="btn btn-outline btn-sm" onclick="openLeaveProfileModal('${k}')">設定</button></td></tr>`;
+      + '</tr>';
   });
   document.getElementById('lm-grid').innerHTML=h+'</tbody></table>';
   document.querySelectorAll('#lm-grid tr[data-emp]').forEach((tr,i)=>paintLeaveMigRow(tr, emps[i]));
@@ -4754,12 +4780,20 @@ function onLeaveMigProfileInput(el) {
   else if(el.value==='') val=null;
   else {
     const n=Number(el.value);
-    const bad=!Number.isFinite(n) || n<Number(el.min) || n>Number(el.max) || (el.dataset.int ? !Number.isInteger(n) : Math.round(n*2)!==n*2);
+    const bad=!Number.isFinite(n) || n<Number(el.min) || n>Number(el.max) || (el.dataset.int ? !Number.isInteger(n) : el.dataset.dec ? Math.abs(n*100-Math.round(n*100))>1e-6 : Math.round(n*2)!==n*2);
     if(bad){ el.classList.add('lv-bad'); return; }
     val=n;
   }
   el.classList.remove('lv-bad');
   const d=AppState.leaveMigDirty[id] || (AppState.leaveMigDirty[id]={});
+  { // ver.9.9.0: 年間時間を入れたら、週時間も入れ直す（消したときは、自動で入れた値だけを消す）
+    const yk=LEAVE_MIG_YEAR_KEYS().find(o=>o.t===key);
+    if(yk){
+      const v0=leaveEmpView(e0), was=weeklyFromAnnualHours(v0[key]), now=weeklyFromAnnualHours(val), w=now!=null?now:(v0[yk.h]===was?null:v0[yk.h]);
+      const wi=tr.querySelector(`[data-pk="${yk.h}"]`); wi.value=w??''; wi.classList.remove('lv-bad');
+      d.profile={...(d.profile||{}), [yk.h]:w??null};
+    }
+  }
   d.profile={...(d.profile||{}), [key]:val};
   tr.classList.add('lv-dirty');
   refreshLeaveMigRow(tr, leaveEmpView(e0));
@@ -4830,7 +4864,8 @@ function exportLeaveMigrationExcel() {
     ['・空欄の欄は変更しません。値を消したいときは「-」（半角ハイフン）を入れてください'],
     ['・判定優先ルール：「週所定日数」または「年間所定日数」'],
     ['・週所定労働時間：0〜80（0.5時間単位まで）／週所定労働日数：0〜7／年間所定労働日数：0〜366／月の所定労働日数：0〜31（整数）'],
-    ['・取得日数：その年度（4月〜翌3月）に取った年休の日数。0.5日単位まで（0〜60）'],
+    ['・年間の労働時間：0〜4160（小数2けたまで）。週所定労働時間が空欄なら、÷52週で自動計算します（0.5時間未満は切り捨て）'],
+    ['・取得日数：その年度（4月〜翌3月）に取った年休の日数。0.5日単位まで（0〜60）。取っていない年度は、空欄ではなく 0 を入れてください'],
     ['・繰越：2024年4月時点で残っていた、それ以前の付与分（わかる場合だけ。0〜40）'],
     ['・付与日数は、入社日と年休設定（区分）から自動で計算します'],
     ['・どこから入れるか：「入力の状態（参考）」が「仮」の人の、書かれている年度の「年間所定労働日数」を入れてください（前年度＝'+(leaveFyToday()-1)+'年度、前々年度＝'+(leaveFyToday()-2)+'年度）'],
@@ -4895,14 +4930,15 @@ function applyLeaveMigrationRows(rows) {
         else { probs.push(`${label}「${v}」`); return; }
       } else {
         const n=Number(v.replace(/,/g,''));
-        if(!Number.isFinite(n) || n<min || n>max || (type==='int' ? !Number.isInteger(n) : Math.round(n*2)!==n*2)){ probs.push(`${label}「${v}」`); return; }
-        val=n;
+        if(!Number.isFinite(n) || n<min || n>max || (type==='int' ? !Number.isInteger(n) : type==='dec' ? false : Math.round(n*2)!==n*2)){ probs.push(`${label}「${v}」`); return; }
+        val = type==='dec' ? Math.round(n*100)/100 : n;
       }
       const m=/^month(\d+)$/.exec(key);
       if(m){ if(!months) months=(Array.isArray(e.monthlyScheduledDays)?[...e.monthlyScheduledDays]:Array(12).fill(null)); months[Number(m[1])-1]=val; }
       else profile[key]= key==='leavePriorityRule' ? (val||'annual') : val;
     });
     if(months) profile.monthlyScheduledDays=months;
+    LEAVE_MIG_YEAR_KEYS().forEach(({t,h})=>{ if(profile[t]!=null && profile[h]===undefined) profile[h]=weeklyFromAnnualHours(profile[t]); }); // ver.9.9.0: 週時間が空欄なら、年間時間から計算する
     const cur=parseLeaveHistory(e.leaveHistory);
     const raw={ years:{}, carry:cur.carry }; LEAVE_HIST_YEARS.forEach(y=>{ raw.years[y]={...(cur.years[y]||{})}; });
     let histChanged=false;
@@ -5257,6 +5293,7 @@ function leaveProfileFromModal() {
     weeklyScheduledHours: num('lp-weekly-hours'), annualScheduledDays: num('lp-annual-days'), monthlyScheduledDays: months,
     prevYearWeeklyDays:a[0], prevYearAnnualDays:a[1], prevYearWeeklyHours:a[2],
     prev2YearWeeklyDays:b[0], prev2YearAnnualDays:b[1], prev2YearWeeklyHours:b[2],
+    annualScheduledHours:num('lp-annual-hours'), prevYearAnnualHours:num('lp-prev-annual-hours'), prev2YearAnnualHours:num('lp-prev2-annual-hours'),
     _histRaw: raw
   };
 }
@@ -5269,8 +5306,9 @@ const LEAVE_TYPE_NOTE = { E:'フルタイム相当', A:'週4日相当', B:'週3�
 const LEAVE_TIPS = {
   hire:{ t:'付与日', use:'入社日から、付与日と勤続年数を決めます。', eff:'4〜9月入社は最初の10/1、10〜3月入社は最初の4/1が1回目。2回目からは毎年4/1です。', how:'ここでは変更できません。入社日は、従業員マスタの「編集」で直します。' },
   type:{ t:'働き方のタイプ', use:'付与日数の表の、どの行を使うかを決めます。', eff:'「週の労働時間 → 年間の労働日数 → 週の労働日数」の順に見て、先に決まったものを使います。', how:'1年度につき、どれか1つが入っていれば判定できます。' },
-  hours:{ t:'週の労働時間', use:'30時間以上かどうかだけを見ます。30時間以上なら、日数に関係なくタイプEです。', eff:'30時間未満のときは、日数での判定に進みます。', how:'残業を除く、1週間あたりの時間です。30時間に届かないことが明らかなら、空欄でもかまいません。' },
+  hours:{ t:'週の労働時間', use:'30時間以上かどうかだけを見ます。30時間以上なら、日数に関係なくタイプEです。', eff:'30時間未満のときは、日数での判定に進みます。', how:'年間の労働時間を入れると、自動で入ります。契約の時間がわかるときは、直接入れ直せます。30時間に届かないことが明らかなら、空欄でもかまいません。' },
   annual:{ t:'年間の労働日数', use:'その年度の働き方のタイプを決めます（217日以上E／169〜216日A／121〜168日B／73〜120日C／48〜72日D／48日未満は付与なし）。', eff:'原則として、翌年度の4/1の付与に使います。1回目の付与だけは、付与日と同じ年度（なければ前の年度）の値です。', how:'出勤した日と、年休を取った日の合計です。1年に満たないときは、1年分に換算した日数を入れます。' },
+  annualh:{ t:'年間の労働時間', use:'「年間の労働時間 ÷ 52週」で、週の労働時間を計算します（0.5時間未満は切り捨て）。', eff:'週の労働時間が30時間以上になると、日数に関係なくタイプEになります。', how:'その年度に働いた時間の合計です。1時間30分は1.5と入れます。1年に満たないときは、1年分に換算した時間を入れます。30時間前後になるときは、雇用契約の時間も確認してください。' },
   weekly:{ t:'週の労働日数', use:'年間の労働日数が空欄のときに、代わりにタイプを決めます（5日以上E／4日A／3日B／2日C／1日D）。', eff:'年間の日数が入っていれば使いません（優先ルールが「年間」のとき）。', how:'契約上の1週間の日数です。空欄なら、従業員マスタの日数を使います。' },
   rule:{ t:'判定の優先ルール', use:'年間と週の両方が入っているとき、どちらでタイプを決めるかを選びます。', eff:'この人の、すべての付与に効きます。週30時間以上の人には影響しません。', how:'日数がシフトで変わる人は「年間」。契約で週の日数が決まっている人は「週」も選べます。' },
   grant:{ t:'付与日数', use:'②のタイプと勤続年数を、付与日数の表に当てはめます。', eff:'色のついたマスが今も使える付与、点線のマスが次回の見込みです。', how:'入力は不要です。日数を直接決めたいときは、「年休台帳」で指定します。' },
@@ -5318,6 +5356,7 @@ function checkLeaveField(el) {
   const v=el.value.trim(), n=Number(v), mx=Number(el.max), half=el.step==='0.5'; let m='';
   if(el.validity?.badInput) m='数字で入力してください';
   else if(v!=='' && (n<0||n>mx)) m=`0〜${mx}で入力してください`;
+  else if(el.step==='0.01'){ if(v!=='' && Math.abs(n*100-Math.round(n*100))>1e-6) m='小数は2けたまでです'; }
   else if(v!=='' && !Number.isInteger(half?n*2:n)) m=half?'0.5単位で入力してください':'整数で入力してください';
   el.setAttribute('aria-invalid', m?'true':'false');
   return m;
@@ -5350,10 +5389,12 @@ function previewLeaveProfile() {
     $(`lp-yr-name-${slot}`).textContent=`${y}年度`;
     $(`lp-yr-use-${slot}`).textContent = before ? '入社前のため入力は不要です' : uses.length ? `${uses.map(g=>lpD(g.date)).join('・')} の付与に使います` : old.length ? `${old.map(g=>lpD(g.date)).join('・')} の付与（期限切れ）に使います` : e.hireDate ? '今の計算では使いません（入力は不要です）' : '';
     box.classList.toggle('idle', !uses.length && !old.length && !has);
-    const [H,A,W]=[...box.querySelectorAll('.lp-f')];
+    const [A,T,H,W]=[...box.querySelectorAll('.lp-f')];
+    const calc=weeklyFromAnnualHours(o.th), near=calc!=null&&calc===o.wh&&calc>=28&&calc<32;
     const note=(F,unused,msg)=>{ const inp=F.querySelector('input'), bad=inp?checkLeaveField(inp):''; F.classList.toggle('unused',unused&&!bad); F.querySelector('small').textContent=bad||msg; };
     const wk=tmp.leavePriorityRule==='weekly', byH=has&&ex.by==='hours', byA=has&&ex.by==='annual';
-    note(H,false, o.wh==null?'30時間以上ならタイプE':byH?'30時間以上 → タイプEに決定':'30時間未満 → 日数で判定');
+    note(T,false, leaveAnnualHoursNote(o.th??null, o.ad));
+    note(H,false, (o.wh==null?'30時間以上ならタイプE':byH?'30時間以上 → タイプEに決定':'30時間未満 → 日数で判定') + (calc!=null&&o.wh!=null&&calc!==o.wh?`（手入力。計算では${calc}時間）`:'') + (near?'。30時間の境目です。契約の時間も確認してください':''));
     note(A,byH||wk, byH?'週30時間以上のため使いません':wk?'「週を優先」のため使いません':o.ad!=null?'この日数で判定':'');
     note(W,byH||byA, byH?'週30時間以上のため使いません':byA?'年間の日数で判定するため使いません':slot==='cur'?'従業員マスタの値':`空欄なら従業員マスタの週${e.weeklyDays||5}日`);
     if(slot==='cur') $('lp-master-wd').textContent = e.weeklyDays ? `週${e.weeklyDays}日` : '未登録（週5日として計算）';
@@ -5510,6 +5551,7 @@ function applyLeaveShiftActual(y, kind) {
   const n = kind==='est' ? o.yearEst : o.total;
   document.getElementById(ids[0]).value = n;
   document.getElementById(ids[1]).value = o.weeklyHours;
+  { const t=document.getElementById(ids[0].replace('annual-days','annual-hours')); t.value=''; t.dataset.calc=''; } // ver.9.9.0: 週時間はシフトの実績から入れるため、年間時間は空にする
   showNotif(`${y}年度に、年間${n}日・週${o.weeklyHours}時間を入れました。保存すると確定します`);
   previewLeaveProfile();
 }
@@ -5533,6 +5575,7 @@ function openLeaveProfileModal(id) {
   document.getElementById('lp-prev2-weekly-days').value = e.prev2YearWeeklyDays!=null ? e.prev2YearWeeklyDays : '';
   document.getElementById('lp-prev2-annual-days').value = e.prev2YearAnnualDays!=null ? e.prev2YearAnnualDays : '';
   document.getElementById('lp-prev2-weekly-hours').value = e.prev2YearWeeklyHours!=null ? e.prev2YearWeeklyHours : '';
+  [['lp-annual-hours','annualScheduledHours'],['lp-prev-annual-hours','prevYearAnnualHours'],['lp-prev2-annual-hours','prev2YearAnnualHours']].forEach(([i,k])=>{ const el=document.getElementById(i); el.value=e[k]??''; el.dataset.calc=weeklyFromAnnualHours(e[k])??''; }); // ver.9.9.0
   updateLeaveProfileMonthSum();
   // ver.9.1.0: 取得実績（一括入力の画面で未保存の変更があればそれを出す）
   const ev0 = (typeof leaveEmpView==='function' && AppState.leaveMigDirty) ? leaveEmpView(e) : e;
@@ -5599,6 +5642,9 @@ async function saveLeaveProfile() {
   };
   const [prevYearWeeklyDays, prevYearAnnualDays, prevYearWeeklyHours] = yearGroup('prev', `${leaveFyToday()-1}年度`);
   const [prev2YearWeeklyDays, prev2YearAnnualDays, prev2YearWeeklyHours] = yearGroup('prev2', `${leaveFyToday()-2}年度`);
+  // ver.9.9.0: 年間の労働時間
+  const hoursVal=(elId,label)=>{ const raw=String(document.getElementById(elId).value||'').trim(); if(raw==='') return null; const n=Number(raw); if(!Number.isFinite(n)||n<0||n>LEAVE_MAX_HOURS){ problems.push(`${label}の年間の労働時間は0〜${LEAVE_MAX_HOURS}の範囲で入力してください（入力：${raw}）`); return null; } return Math.round(n*100)/100; };
+  const annualHours={ annualScheduledHours:hoursVal('lp-annual-hours',`${leaveFyToday()}年度`), prevYearAnnualHours:hoursVal('lp-prev-annual-hours',`${leaveFyToday()-1}年度`), prev2YearAnnualHours:hoursVal('lp-prev2-annual-hours',`${leaveFyToday()-2}年度`) };
   // ver.9.1.0: 取得実績・繰越
   const usedVals={};
   LEAVE_HIST_YEARS.forEach(y=>{ usedVals[y]=val(`lp-used-${y}`, `${y}年度の取得日数`, 0, 60, {decimal:true}); });
@@ -5627,7 +5673,7 @@ async function saveLeaveProfile() {
   };
   { // ver.9.4.0: 年度ごとの形で保存
     const eY=AppState.employees.find(x=>x.id===id);
-    payload.leave_years = leaveYearsOf({ ...(eY||{}), weeklyScheduledHours:weeklyHours, annualScheduledDays:annualDays, monthlyScheduledDays:months,
+    payload.leave_years = leaveYearsOf({ ...(eY||{}), ...annualHours, weeklyScheduledHours:weeklyHours, annualScheduledDays:annualDays, monthlyScheduledDays:months,
       prevYearWeeklyDays, prevYearAnnualDays, prevYearWeeklyHours, prev2YearWeeklyDays, prev2YearAnnualDays, prev2YearWeeklyHours });
   }
   // ver.9.1.0: 取得実績（年度ごとの区分・付与日数の手動指定は年休台帳の画面の値をそのまま残す）
@@ -5648,6 +5694,7 @@ async function saveLeaveProfile() {
       e.prev2YearAnnualDays=prev2YearAnnualDays; e.prev2YearWeeklyHours=prev2YearWeeklyHours; e.updatedAt=payload.updated_at;
       e.leaveHistory=newHist; // ver.9.1.0
       e.leaveYears=payload.leave_years; e.leaveYearsStored=true; // ver.9.4.0
+      Object.assign(e, annualHours); // ver.9.9.0
     }
     Security.log('LEAVE_PROFILE_EDIT', id);
     closeLeaveTip(); closeModal('modal-leave-profile');
@@ -6400,6 +6447,7 @@ function bulkPaint() {
   document.getElementById('bulk-count').innerHTML = n ? `<b>${n}件</b>を選択中（${ppl}人）` : 'マスを押して選択 <small>名前＝1行、日付＝1列</small>';
   const rb=document.getElementById('bulk-req-btn'); rb.disabled=!rq; rb.textContent=`希望どおり仮確定${rq?`（${rq}件）`:''}`;
   document.getElementById('bulk-time-btn').disabled=!n;
+  { const c=[...BulkSel.keys].filter(k=>bulkKind(k)==='draft').length, b=document.getElementById('bulk-cancel-btn'); b.disabled=!c; b.textContent=`仮確定を取り消す${c?`（${c}件）`:''}`; } // ver.9.9.0
 }
 function bulkToggleKeys(keys) { // 全部選択済みなら外し、そうでなければ足す
   const ok=keys.filter(k=>bulkKind(k)!=='lock');
@@ -6575,6 +6623,87 @@ async function saveRenumber() {
     showNotif(/不正なリクエスト/.test(err.message) ? '中継サーバー（api）が古いため変更できません。ver.9.7.0 に入れ替えてください' : `変更できませんでした（${Security.sanitizeStr(err.message,120)}）。番号は変わっていません`,'error');
   } finally { hideLoading(); }
 }
+
+/* ================================================================
+   ver.9.9.0 レビュー対応
+================================================================ */
+// ログイン画面：入力したパスワードの表示／非表示
+function togglePwView(btn) {
+  const i=document.getElementById(btn.dataset.for), on=i.type==='password';
+  i.type=on?'text':'password'; btn.textContent=on?'隠す':'表示'; btn.setAttribute('aria-pressed',String(on)); i.focus();
+}
+function hidePwView() { document.querySelectorAll('.pw-eye').forEach(b=>{ document.getElementById(b.dataset.for).type='password'; b.textContent='表示'; b.setAttribute('aria-pressed','false'); }); }
+
+// 年間の労働時間 → 週の労働時間（52週で割り、0.5時間未満は切り捨て。切り上げで30時間以上と判定されるのを防ぐ）
+const LEAVE_WEEKS = 52, LEAVE_MAX_HOURS = 4160;
+function weeklyFromAnnualHours(th) { if(th==null||th==='') return null; const n=Number(th); return Number.isFinite(n)&&n>=0&&n<=LEAVE_MAX_HOURS ? Math.floor(n/LEAVE_WEEKS*2+1e-9)/2 : null; }
+function onLeaveAnnualHours(el) {
+  const w=document.getElementById(el.id.replace('annual-hours','weekly-hours')), was=el.dataset.calc??'', now=weeklyFromAnnualHours(el.value.trim());
+  if(!checkLeaveField(el)){
+    if(now!=null) w.value=now; else if(w.value===was) w.value=''; // 消したときは、自動で入れた値だけを消す
+    el.dataset.calc=now??'';
+  }
+  previewLeaveProfile();
+}
+// 年間時間の欄の下に出す説明。日数とのつじつまも確かめる
+function leaveAnnualHoursNote(th, ad) {
+  if(th==null) return '入れると週の時間を自動計算';
+  if(!ad) return `÷${LEAVE_WEEKS}週で計算`;
+  const d=Math.round(th/ad*10)/10;
+  return d>13||d<1 ? `1日あたり約${d}時間です。入力を確認してください` : `1日あたり約${d}時間`;
+}
+
+// 週表示・日表示の移動（月をまたぐときは、年月も切り替えて読み込む）
+function weekMonday(ds) { const d=new Date(ds+'T00:00:00'); d.setDate(d.getDate()-(d.getDay()+6)%7); return fmtDate(d); }
+async function gotoShiftDate(kind, ds) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return;
+  AppState[kind==='week'?'currentWeekDate':'currentDayDate']=ds;
+  const inp=document.getElementById('shift-month');
+  if(inp.value===ds.slice(0,7)){ renderShiftView(); return; }
+  inp.value=ds.slice(0,7); showLoading('読み込み中...');
+  try { await onAdminMonthChange(); } finally { hideLoading(); }
+}
+function renderWeekGantt(ym) {
+  const today=fmtDate(new Date());
+  let cur=AppState.currentWeekDate;
+  if(!cur||!cur.startsWith(ym)) cur=AppState.currentWeekDate = today.startsWith(ym) ? today : `${ym}-01`;
+  const mon=weekMonday(cur), days=getMonthDays(ym).filter(d=>weekMonday(fmtDate(d))===mon);
+  renderDaysSimple(days, ym);
+  const add=(d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return fmtDate(x); }, lab=d=>`${d.getMonth()+1}/${d.getDate()}(${getDow(d)})`, a=days[0], z=days[days.length-1];
+  document.getElementById('shift-view-area').insertAdjacentHTML('afterbegin', `<div class="day-date-banner"><button type="button" class="day-nav-btn" onclick="gotoShiftDate('week','${add(a,-1)}')">← 前の週</button><span>${lab(a)}〜${lab(z)}</span><button type="button" class="day-nav-btn" onclick="gotoShiftDate('week','${add(z,1)}')">次の週 →</button>${days.some(d=>fmtDate(d)===today)?'':`<button type="button" class="day-nav-btn" onclick="gotoShiftDate('week','${today}')">今週</button>`}</div>`);
+}
+
+// 仮確定の取り消し（希望は「申請中」のまま残るので、希望の表示に戻る）
+async function removeDrafts(keys) { // keys: 従業員番号|日付。戻り値 {ok, skip}
+  const fid=AppState.currentFacilityId, ym=keys[0].split('|')[1].slice(0,7);
+  await loadShiftsForMonth(fid, ym); // 直前に一斉確定されていないか、読み直して確かめる
+  const list=keys.map(k=>{ const [e,d]=k.split('|'); return getShiftsFor(fid,ym).find(s=>s.empId===e&&s.date===d&&s.publishStatus==='draft'); }).filter(Boolean);
+  let ok=0;
+  const errs=await runLimited(list, async s=>{
+    try { await DB.del('shift_activities', `?shift_id=eq.${encodeURIComponent(s.id)}`); } catch(e){ if(!isMissingTableErr(e)) throw e; }
+    await DB.del('shifts', `?id=eq.${encodeURIComponent(s.id)}&publish_status=eq.draft`); ok++;
+  });
+  await Promise.all([loadShiftsForMonth(fid,ym), loadShiftActivitiesForMonth(fid,ym)]);
+  Security.log('DRAFT_CANCEL', `${fid} ${ym} ok:${ok}/${keys.length} err:${errs.length}`, errs.length?'ERROR':'WARN');
+  return { ok, skip:keys.length-list.length, err:errs.length };
+}
+async function cancelDrafts(keys) {
+  if(!Auth.requireAdmin() || !keys.length) return false;
+  const back=keys.filter(k=>getRequestFor(...k.split('|'))?.status==='pending').length;
+  if(!confirm(`仮確定 ${keys.length}件を取り消しますか？\n\n・希望が出ている ${back}件は、申請中の表示に戻ります\n・希望のない ${keys.length-back}件は、未登録に戻ります\n・入力した時間・休憩・個別項目は消えます`)) return false;
+  showLoading('取り消し中...');
+  try {
+    const r=await removeDrafts(keys);
+    showNotif(r.err ? `${r.err}件を取り消せませんでした。画面を確認して、もう一度お試しください` : `仮確定を${r.ok}件取り消しました${r.skip?`（${r.skip}件は、すでに確定または取り消し済みでした）`:''}`, r.err?'error':'success');
+    return true;
+  } catch(err) { Security.log('DRAFT_CANCEL_ERR', err.message, 'ERROR'); showNotif('取り消しに失敗しました。通信を確認して、もう一度お試しください','error'); return false; }
+  finally { BulkSel.keys.clear(); renderShiftView(); hideLoading(); }
+}
+async function cancelDraftShift() {
+  const s=getEditingShift(); if(!s || s.publishStatus!=='draft') return;
+  if(await cancelDrafts([`${s.empId}|${s.date}`])) closeModal('modal-shift-entry');
+}
+function bulkCancelDrafts() { return cancelDrafts([...BulkSel.keys].filter(k=>bulkKind(k)==='draft')); }
 
 /* ================================================================
    SHIFT DATA HELPERS
@@ -7329,7 +7458,7 @@ function shiftBreaksOf(sh) {
 function inShiftBreak(sh, a, b) { return shiftBreaksOf(sh).some(x=>a<x.end && b>x.start); }
 const mStr = n => `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 
-function buildDayListModel(fid, ym, period, includeReq, post) {
+function buildDayListModel(fid, ym, period, includeReq, post, withAnnual) {
   const days=getPeriodDays(ym, period);
   const dateStrs=days.map(fmtDate);
   const rule=getFacilityStaffing(fid);
@@ -7362,6 +7491,7 @@ function buildDayListModel(fid, ym, period, includeReq, post) {
       if(s && working(s)) kind = (!post && s.publishStatus==='draft') ? 'draft' : 'shift';
       else if(s && s.isOffDuty && !post) kind='off';
       else if(!s && includeReq && r && r.status==='pending' && !r.isAnnual && (!r.facilityId||r.facilityId===fid)) kind='req';
+      else if(!s && withAnnual && r && r.status==='pending' && r.isAnnual && (!r.facilityId||r.facilityId===fid)) kind='areq'; // ver.9.9.0
       if(kind) rows.push({emp, s, r, kind, acts: (s && s.id && (kind==='shift'||kind==='draft')) ? actsAll.filter(a=>a.shiftId===s.id).sort((p,q)=>(p.start||'').localeCompare(q.start||'')) : []});
     });
     if(AppState.sortByStart){ // ver.8.7.0 ①: その日の勤務が早い人から
@@ -7422,11 +7552,12 @@ function dayListTableHtml(model, opts) {
       if(x.kind==='shift'||x.kind==='draft') tt=`${x.kind==='draft'?'仮 ':''}${s.start}-${s.end}${s.breakMinutes?` 休${s.breakMinutes}分`:''}`;
       else if(x.kind==='off') tt=`(空) ${offDutyReqTime(r)||'空き番'}`;
       else if(x.kind==='req') tt=`希望 ${r.start}-${r.end}`;
+      else if(x.kind==='areq') tt='年休希望';
       const jn = (!x.emp.isHelper && getEmpJobName(x.emp, opts.fid)) ? `［${getEmpJobName(x.emp, opts.fid)}］` : '';
       const actName = a => opts.post ? activityStaffName(a.activityId) : (AppState.facilityActivities.find(m=>m.id===a.activityId)?.name || AppState.activityNames?.[a.activityId] || '業務'); // ver.8.7.0 ②: 掲示用は表示名
       const actTxt = (x.acts||[]).map(a=>`${actName(a)} ${a.start}-${a.end}`).join('、'); // ver.8.5.0 16
       const nm = leaderMarkHtml(x.emp, opts.fid) + (screen ? `<a onclick="openShiftEntryModal('${Security.escapeHtml(x.emp.id)}','${dm.ds}')">${Security.escapeHtml(x.emp.name)}</a>` : Security.escapeHtml(x.emp.name));
-      h+=`<tr${ri===0?' class="gp-top"':''}${screen?` data-emp="${Security.escapeHtml(x.emp.id)}"`:''}><td class="dlt-name">${screen?dragHandleHtml(x.emp):''}${nm}<span class="t">${Security.escapeHtml(jn+tt)}</span>${actTxt?`<span class="t" style="color:#1d4ed8">${Security.escapeHtml(actTxt)}</span>`:''}</td>`;
+      h+=`<tr${ri===0?' class="gp-top"':''}${screen?` data-emp="${Security.escapeHtml(x.emp.id)}"`:''}><td class="dlt-name">${screen?dragHandleHtml(x.emp):''}${nm}<span class="t${screen&&(x.kind==='req'||x.kind==='areq')?' rq':''}">${Security.escapeHtml(jn+tt)}</span>${actTxt?`<span class="t" style="color:#1d4ed8">${Security.escapeHtml(actTxt)}</span>`:''}</td>`;
       slots.forEach((t,si)=>{
         const a=mStr(t), b=mStr(t+30);
         let cls=t%60===0?'p-hr':'';
@@ -7782,7 +7913,7 @@ function staffingGapsForDay(fid, ds, dayShifts) {
 // 画面：シフト管理表の「日別」表示
 // ver.8.5.0 17: 日付の絞り込み／調整が必要な日（人数不足・仮確定・確定解除中）だけ表示
 function dayNeedsAdjust(dm) {
-  return !dm.closed && ((dm.evaluated && dm.gaps.length>0) || dm.rows.some(x=>x.kind==='draft' || x.s?.publishStatus==='reopened'));
+  return !dm.closed && ((dm.evaluated && dm.gaps.length>0) || dm.rows.some(x=>x.kind==='draft' || x.kind==='req' || x.kind==='areq' || x.s?.publishStatus==='reopened'));
 }
 function setDayListDate(v) {
   AppState.dayListDate = (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : '';
@@ -7791,7 +7922,8 @@ function setDayListDate(v) {
 function setDayListIssueOnly(on) { AppState.dayListIssueOnly = !!on; renderShiftView(); }
 function renderDayListView(ym) {
   const fid=AppState.currentFacilityId;
-  const model=buildDayListModel(fid, ym, AppState.shiftPeriod, false, false);
+  const showReq=AppState.dayListReq!==false; // ver.9.9.0: 仮確定していない希望も表示する
+  const model=buildDayListModel(fid, ym, AppState.shiftPeriod, showReq, false, showReq);
   const area=document.getElementById('shift-view-area');
   const all=model.dayModels;
   if(AppState.dayListDate && !all.some(dm=>dm.ds===AppState.dayListDate)) AppState.dayListDate='';
@@ -7802,8 +7934,8 @@ function renderDayListView(ym) {
   const filt = `<div class="dl-filter"><label>日付 <select onchange="setDayListDate(this.value)" aria-label="表示する日付">`
     + `<option value="">すべての日（${all.length}日）</option>`
     + all.map(dm=>`<option value="${dm.ds}"${dm.ds===AppState.dayListDate?' selected':''}>${dm.d.getMonth()+1}/${dm.d.getDate()}(${getDow(dm.d)})${dayNeedsAdjust(dm)?' ●':''}</option>`).join('')
-    + `</select></label><label class="check-wrap"><input type="checkbox" ${AppState.dayListIssueOnly?'checked':''} onchange="setDayListIssueOnly(this.checked)"> 調整が必要な日だけ（${issueCnt}日）</label>`
-    + `<span style="color:var(--text-muted)">● ＝人数不足・仮確定・確定解除中がある日</span></div>`;
+    + `</select></label><label class="check-wrap"><input type="checkbox" ${AppState.dayListIssueOnly?'checked':''} onchange="setDayListIssueOnly(this.checked)"> 調整が必要な日だけ（${issueCnt}日）</label><label class="check-wrap"><input type="checkbox" ${showReq?'checked':''} onchange="AppState.dayListReq=this.checked;renderShiftView()"> 希望（未確定）も表示</label>`
+    + `<span style="color:var(--text-muted)">● ＝人数不足・希望（未確定）・仮確定・確定解除中がある日。勤務人数に希望は含みません</span></div>`;
   const body = shown.length ? `<div class="gantt-container">${dayListTableHtml({...model, dayModels:shown}, {screen:true, fid})}</div>`
     : `<div style="padding:40px;text-align:center;color:var(--text-muted)">${AppState.dayListIssueOnly?'調整が必要な日はありません':'表示する日がありません'}</div>`;
   area.innerHTML = `<div class="daylist-wrap">${dayListSummaryHtml(model, fid, true)}${filt}<div style="font-size:11px;color:var(--text-muted);margin:0 0 6px">勤務中のコマをドラッグ（または2回クリック）して選ぶと、業務・休憩を設定できます。<b>Ctrl・Alt（Mac は ⌘）を押しながら</b>選ぶと、離れた時間帯や別の人もまとめて選べます。<button type="button" id="cell-multi-btn" class="multi-sel-btn${cellMultiMode?' on':''}" aria-pressed="${cellMultiMode}" onclick="toggleCellMultiMode()" title="スマホ・タブレットでは、これを押してから続けて選びます">続けて選ぶ</button>　赤枠は人数が足りない時間帯です。</div>${body}</div>`;
@@ -8206,17 +8338,6 @@ function renderMonthGantt(ym) {
   area.innerHTML=html;
 }
 
-function renderWeekGantt(ym) {
-  const [y,m]=ym.split('-').map(Number);
-  const weekStart=new Date(y,m-1,1);
-  const days=[];
-  for(let i=0;i<7;i++){
-    const d=new Date(weekStart); d.setDate(weekStart.getDate()+i);
-    if(d.getMonth()===m-1) days.push(new Date(d));
-  }
-  renderDaysSimple(days, ym);
-}
-
 function renderDayGantt(ym) {
   let curDate = AppState.currentDayDate;
   if(!curDate||!curDate.startsWith(ym)){ curDate = `${ym}-01`; AppState.currentDayDate = curDate; }
@@ -8233,15 +8354,14 @@ function renderDayWithHours(dateStr, ym) {
   const d=new Date(dateStr+'T00:00:00');
   const days=getMonthDays(ym);
   const idx=days.findIndex(dd=>fmtDate(dd)===dateStr);
-  const prevDate=idx>0?fmtDate(days[idx-1]):null;
-  const nextDate=idx<days.length-1?fmtDate(days[idx+1]):null;
+  const prevDate=fmtDate(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)), nextDate=fmtDate(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)); // ver.9.9.0: 月をまたいで移動できる
   // 仕様変更: 「日」タブでは休憩をタイムライン上のクリックで概算設定し、プルダウンで15分刻みに微調整できるようにする
   const editing = AppState.breakEditTarget && AppState.breakEditTarget.date===dateStr ? AppState.breakEditTarget : null;
 
   let html=`<div class="day-date-banner">
-    ${prevDate?`<button class="day-nav-btn" onclick="renderDayWithHours('${prevDate}','${ym}')">← 前日</button>`:'<button class="day-nav-btn" disabled style="opacity:.3">← 前日</button>'}
+    ${prevDate?`<button class="day-nav-btn" onclick="gotoShiftDate('day','${prevDate}')">← 前日</button>`:'<button class="day-nav-btn" disabled style="opacity:.3">← 前日</button>'}
     <span>${dayBannerLabel(d)}${isFacilityClosedDay(fid,d)?closedDayBadge:''}</span>
-    ${nextDate?`<button class="day-nav-btn" onclick="renderDayWithHours('${nextDate}','${ym}')">翌日 →</button>`:'<button class="day-nav-btn" disabled style="opacity:.3">翌日 →</button>'}
+    ${nextDate?`<button class="day-nav-btn" onclick="gotoShiftDate('day','${nextDate}')">翌日 →</button>`:'<button class="day-nav-btn" disabled style="opacity:.3">翌日 →</button>'}
   </div>`;
 
   if(editing){
@@ -8849,7 +8969,7 @@ function renderShiftModalPublishState(shift) {
   } else {
     banner.className='pub-banner draft';
     banner.style.display = st==='draft' ? '' : 'none';
-    banner.innerHTML = st==='draft' ? '<span>仮確定（スタッフには未公開）。「一斉確定」でまとめて公開されます</span>' : '';
+    banner.innerHTML = st==='draft' ? '<span>仮確定（スタッフには未公開）。「一斉確定」でまとめて公開されます</span><button type="button" class="btn btn-outline btn-sm" style="flex-shrink:0;color:var(--danger)" onclick="cancelDraftShift()">仮確定を取り消す</button>' : '';
     setShiftModalLocked(false);
     show('shift-unpublish-btn',false); show('shift-offduty-btn',true); show('shift-save-btn',true); show('shift-republish-btn',false);
     document.getElementById('shift-save-btn-label').textContent='仮確定で保存';
