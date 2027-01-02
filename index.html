@@ -6,7 +6,7 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co;">
-<title>シフト管理システム ver.9.9.0</title>
+<title>シフト管理システム ver.9.10.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -805,6 +805,16 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
 .lv-mig .lv-g{min-width:0;color:var(--text-secondary)}
 .lv-mig .lv-tmp{margin-left:3px;padding:0 4px}
 .data-table.lv-mig td.lv-st{white-space:normal;min-width:150px;padding-left:10px}
+/* ver.9.10.0 希望との関係を4画面で同じ色にする（緑＝希望どおり・希望の時間内／青＝希望外／紫＝希望のみ・入れなかった希望） */
+.month-cell-offduty.has-wish,.offduty-tag.has-wish{background:var(--request-soft);color:#5b21b6;border-color:var(--request)}
+.month-cell-otherfac{font-size:10px;color:var(--text-muted);border:1px dashed var(--border);border-radius:2px;padding:1px 2px;margin:1px;display:block}
+.gantt-cell.cell-confirmed.cell-out{background:rgba(67,56,202,.75)!important}
+.gantt-cell.cell-confirmed.cell-out.cell-draft{background:repeating-linear-gradient(135deg,rgba(67,56,202,.75) 0 4px,rgba(67,56,202,.35) 4px 8px)!important}
+.gantt-cell.cell-break.cell-out{box-shadow:inset 0 -4px 0 #4338ca}
+.daylist-wrap .dlt td.p-bar.p-out{background:#4338ca}
+.daylist-wrap .dlt td.p-bar-draft.p-out{background:repeating-linear-gradient(135deg,#4338ca 0 4px,#a5b4fc 4px 8px)}
+.daylist-wrap .dlt td.p-bar-act.p-out,.daylist-wrap .dlt td.p-bar-break.p-out{box-shadow:inset 0 -4px 0 #4338ca}
+.legend-note{color:var(--text-muted)}
 /* ver.9.9.0 パスワードの表示・年間時間・週の移動 */
 .pw-wrap{position:relative}.pw-wrap .form-control{padding-right:76px!important}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-width:60px;height:34px;border:1px solid var(--border-strong);border-radius:var(--radius);background:#fff;color:var(--text-primary);font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
@@ -848,7 +858,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
         </svg>
       </div>
       <h1>シフト管理システム</h1>
-      <p>Shift Management System ver.9.9.0</p>
+      <p>Shift Management System ver.9.10.0</p>
     </div>
     <div class="form-group">
       <label>従業員番号</label>
@@ -951,12 +961,13 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
           <div class="divider-v"></div>
           <button type="button" class="btn btn-outline btn-sm legend-toggle" onclick="this.closest('.toolbar').classList.toggle('legend-open');this.textContent=this.closest('.toolbar').classList.contains('legend-open')?'凡例を閉じる':'凡例を表示'">凡例を表示</button>
           <div class="chip-legend">
-            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--confirmed)"></span>確定</span>
-            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--changed)"></span>確定(時間変更)</span>
-            <span class="chip-legend-item"><span class="chip-dot" style="background:rgba(139,92,246,.35);border:1px dashed var(--request)"></span>希望(未確定)</span>
+            <span class="chip-legend-item" title="希望を出していない人のシフトも緑です"><span class="chip-dot" style="background:var(--confirmed)"></span>希望どおり・希望の時間内</span>
+            <span class="chip-legend-item" title="月・週は、希望外の時間が少しでもあれば青。日・日別一覧は、希望外の時間だけ青"><span class="chip-dot" style="background:var(--changed)"></span>希望外の時間あり</span>
+            <span class="chip-legend-item"><span class="chip-dot" style="background:rgba(139,92,246,.35);border:1px dashed var(--request)"></span>希望のみ・入れなかった希望</span>
+            <span class="chip-legend-item">✎ 希望と時間が違う</span>
             <span class="chip-legend-item"><span class="chip-dot" style="background:var(--annual)"></span>年休確定</span>
             <span class="chip-legend-item"><span class="chip-dot" style="background:var(--annual-soft);border:1px dashed var(--annual-border)"></span>年休希望</span>
-            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--offduty-soft);border:1px solid var(--offduty-border)"></span>空き番</span>
+            <span class="chip-legend-item"><span class="chip-dot" style="background:var(--offduty-soft);border:1px solid var(--offduty-border)"></span>空き番(希望なし)</span>
             <span class="chip-legend-item"><span class="chip-dot" style="background:#fff;background-image:var(--closed-hatch);border:1px solid var(--border)"></span>定休日</span>
             <span class="chip-legend-item"><span class="pub-mark draft">仮</span>仮確定（未公開）</span>
             <span class="chip-legend-item"><span class="pub-mark reopened">解除中</span>確定解除中</span>
@@ -1186,16 +1197,12 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
     <!-- ==== STAFF SHIFT ==== -->
     <div id="tab-staff-shift" class="tab-panel">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
-        <div><h1 class="page-title">シフト希望表</h1><p class="page-sub">シフト希望・年休希望を入力・申請できます</p></div>
+        <div><h1 class="page-title">シフト希望表</h1><p class="page-sub">日付を押して時間を選び、「申請する」を押すと申請が完了します</p></div>
         <div class="toolbar-group">
           <input type="month" id="staff-month">
           <button class="btn btn-outline" onclick="printMyMonthlySheet()" title="この月の自分の確定シフトをカレンダー形式で印刷・PDF保存します">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             勤務表（PDF）
-          </button>
-          <button class="btn btn-success" onclick="submitStaffShift()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
-            申請
           </button>
         </div>
       </div>
@@ -1340,7 +1347,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
     </div>
     <div class="modal-body">
       <div class="request-hint-box" style="margin-bottom:14px">
-        <strong>複数日まとめて入力できます。</strong>日付をタップして選択してから時間を設定してください。
+        <strong>複数日まとめて入力できます。</strong>日付を選んで時間を決め、下の「申請する」を押すと申請が完了します。
       </div>
       <div id="staff-entry-facility-wrap" style="display:none;margin-bottom:14px">
         <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:6px">勤務先施設</label>
@@ -1371,9 +1378,8 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
     <div class="modal-footer">
       <button class="btn btn-outline" id="staff-withdraw-btn" style="display:none;color:var(--danger);border-color:#fca5a5" onclick="withdrawStaffRequests()">申請を取り消す</button>
       <button class="btn btn-outline" onclick="closeStaffEntryModal()">キャンセル</button>
-      <button class="btn btn-primary" onclick="saveStaffMultiEntry()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        保存
+      <button class="btn btn-primary" id="staff-apply-btn" onclick="saveStaffMultiEntry()">
+        申請する
       </button>
     </div>
   </div>
@@ -2009,7 +2015,7 @@ tr.drop-ng td{box-shadow:inset 0 0 0 2px #fca5a5}
    以下の2行を自分のプロジェクトの値に書き換えてください
 ================================================================ */
 // アプリのバージョン（大規模改修: x.0.0 / 中規模: 0.x.0 / 小規模: 0.0.x）
-const APP_VERSION = '9.9.0';
+const APP_VERSION = '9.10.0';
 const SUPABASE_URL = 'https://iehxxwhzzwlhqwxqgdph.supabase.co';           // 例: https://xxxxxxxxxx.supabase.co
 const SUPABASE_KEY = 'sb_publishable_frYDQgYp34Gqw90YoleZzg_DeaoWOEb';       // 例: sb_publishable_xxxxxxxxxxxx
 // 追加修正: RLS有効化に伴い、テーブルへは直接アクセスせず、必ずEdge Function（プロキシ）を経由する。
@@ -6829,9 +6835,41 @@ const KARA_MARK = '<span class="kara-mark">空</span>';
 function offDutyReqTime(req) {
   return (req && !req.isAnnual && req.start && req.end && req.start<req.end) ? `${Security.escapeHtml(req.start)}-${Security.escapeHtml(req.end)}` : '';
 }
+/* ver.9.10.0: 希望とシフトの関係。月・週・日・日別一覧のすべてがここを使う（画面ごとに判定を書かない）
+   none＝希望なし（緑）／same＝希望どおり（緑）／in＝希望の時間内だが時間が違う（緑＋✎）／out＝希望外の時間を含む（青） */
+function wishRel(shift, req) {
+  if(!shift || shift.isOffDuty || shift.isAnnual || !req) return 'none';
+  if(req.isAnnual) return 'out';
+  if(!req.start || !req.end || req.start>=req.end) return 'none';
+  if(shift.start===req.start && shift.end===req.end) return 'same';
+  return shift.start>=req.start && shift.end<=req.end ? 'in' : 'out';
+}
+const isOwnFacWish = (req, fid) => !!req && (!req.facilityId || req.facilityId===fid);
+const inWishTime = (req, t) => !!req && !req.isAnnual && t>=req.start && t<req.end;
+// カーソルを合わせたときの文（希望が無い日は空）
+function wishTitle(shift, req, fid) {
+  if(!req) return '';
+  const fac = isOwnFacWish(req, fid) ? '' : `（${AppState.facilities.find(f=>f.id===req.facilityId)?.name||'他施設'}への希望）`;
+  const st = shift ? (shift.isOffDuty ? '空き番' : shift.isAnnual ? (req.isAnnual?'希望どおり':'年休') : ({same:'希望どおり', in:'希望の時間内', out:req.isAnnual?'年休の希望日に勤務':'希望外の時間あり'})[wishRel(shift,req)]||'')
+    : (req.status==='pending' ? 'まだ入れていません' : '非採用');
+  return `希望：${req.isAnnual?'年休':`${req.start}〜${req.end}`}${fac}${st?`\n${st}`:''}`;
+}
+const wishTitleAttr = (shift, req, fid) => { const t=wishTitle(shift, req, fid); return t ? ` title="${Security.escapeHtml(t)}"` : ''; };
+// 月・週のマスの中身（以前は2か所に別々に書いていたため、表示がずれていた）
+function wishCellHtml(shift, req, fid) {
+  if(shift){
+    if(shift.isOffDuty) return offDutyCellHtml(req);
+    if(shift.isAnnual) return '<span class="month-cell-annual-confirmed">年休</span>';
+    const rel=wishRel(shift, req), tm=`${Security.escapeHtml(shift.start)}-${Security.escapeHtml(shift.end)}`;
+    return `<span class="${rel==='out'?'month-cell-confirmed-changed':'month-cell-confirmed'}">${tm}${rel==='out'||rel==='in'?' ✎':''}</span>${breakBadgeHtml(shift)}`;
+  }
+  if(!req || req.status!=='pending') return '';
+  if(!isOwnFacWish(req, fid)) return '<span class="month-cell-otherfac">他施設希望</span>';
+  return req.isAnnual ? '<span class="month-cell-annual-request">年休希望</span>' : `<span class="month-cell-request">${Security.escapeHtml(req.start)}-${Security.escapeHtml(req.end)}</span>`;
+}
 function offDutyCellHtml(req) {
   const t=offDutyReqTime(req);
-  return `<span class="month-cell-offduty" title="空き番（申請していた時間${t?': '+t:'なし'}）">${KARA_MARK}${t||'空き番'}</span>`;
+  return `<span class="month-cell-offduty${t?' has-wish':''}"${t?'':' title="空き番（希望なし）"'}>${KARA_MARK}${t||'空き番'}</span>`;
 }
 
 /* ================================================================
@@ -7471,7 +7509,7 @@ function buildDayListModel(fid, ym, period, includeReq, post, withAnnual) {
   const widen=(a,b)=>{ if(a&&b&&a<b){ lo=Math.min(lo,tMin(a)); hi=Math.max(hi,tMin(b)); } };
   all.filter(s=>dateStrs.includes(s.date)).forEach(s=>{
     if(working(s)) widen(s.start, s.end);
-    else if(s.isOffDuty && !post){ const r=getRequestFor(s.empId, s.date); if(r && !r.isAnnual) widen(r.start, r.end); }
+    if((s.isOffDuty || (includeReq && working(s))) && !post){ const r=getRequestFor(s.empId, s.date); if(r && !r.isAnnual) widen(r.start, r.end); } // ver.9.10.0: シフトがある日の希望も入る幅にする
   });
   if(includeReq) AppState.staffRequests.filter(r=>r.status==='pending' && !r.isAnnual && dateStrs.includes(r.date) && (!r.facilityId||r.facilityId===fid)).forEach(r=>widen(r.start,r.end));
   if(rule.open) widen(rule.open, rule.close);
@@ -7557,7 +7595,9 @@ function dayListTableHtml(model, opts) {
       const actName = a => opts.post ? activityStaffName(a.activityId) : (AppState.facilityActivities.find(m=>m.id===a.activityId)?.name || AppState.activityNames?.[a.activityId] || '業務'); // ver.8.7.0 ②: 掲示用は表示名
       const actTxt = (x.acts||[]).map(a=>`${actName(a)} ${a.start}-${a.end}`).join('、'); // ver.8.5.0 16
       const nm = leaderMarkHtml(x.emp, opts.fid) + (screen ? `<a onclick="openShiftEntryModal('${Security.escapeHtml(x.emp.id)}','${dm.ds}')">${Security.escapeHtml(x.emp.name)}</a>` : Security.escapeHtml(x.emp.name));
-      h+=`<tr${ri===0?' class="gp-top"':''}${screen?` data-emp="${Security.escapeHtml(x.emp.id)}"`:''}><td class="dlt-name">${screen?dragHandleHtml(x.emp):''}${nm}<span class="t${screen&&(x.kind==='req'||x.kind==='areq')?' rq':''}">${Security.escapeHtml(jn+tt)}</span>${actTxt?`<span class="t" style="color:#1d4ed8">${Security.escapeHtml(actTxt)}</span>`:''}</td>`;
+      // ver.9.10.0: 希望の色とカーソル表示（画面だけ。印刷の見え方は変えない）
+      const wt=screen?wishTitleAttr(s, r, opts.fid):'', rel=screen?wishRel(s, r):'none', showWish=screen && AppState.dayListReq!==false;
+      h+=`<tr${ri===0?' class="gp-top"':''}${screen?` data-emp="${Security.escapeHtml(x.emp.id)}"`:''}><td class="dlt-name"${wt}>${screen?dragHandleHtml(x.emp):''}${nm}<span class="t${screen&&(x.kind==='req'||x.kind==='areq')?' rq':''}">${Security.escapeHtml(jn+tt)}</span>${actTxt?`<span class="t" style="color:#1d4ed8">${Security.escapeHtml(actTxt)}</span>`:''}</td>`;
       slots.forEach((t,si)=>{
         const a=mStr(t), b=mStr(t+30);
         let cls=t%60===0?'p-hr':'';
@@ -7566,6 +7606,7 @@ function dayListTableHtml(model, opts) {
           const inB=inShiftBreak(s, a, b);
           const act=(x.acts||[]).find(v=>a>=v.start && a<v.end);
           cls+= inB ? ' p-bar-break' : (act ? ' p-bar-act' : (x.kind==='draft' ? ' p-bar-draft' : ' p-bar'));
+          if(rel==='out' && !inWishTime(r, a)) cls+=' p-out'; // ver.9.10.0: 希望外の時間だけ青
           // ver.8.5.0 16: 業務の始まりのコマに業務名を出す
           if(act && !inB && (si===0 || !(mStr(t-30)>=act.start && mStr(t-30)<act.end) || inShiftBreak(s, mStr(t-30), a))){
             // ver.8.6.4: 業務が続くコマ数を数え、始まりのコマから終わりまで1本の帯で表示（|業務名 ───→|）
@@ -7578,13 +7619,14 @@ function dayListTableHtml(model, opts) {
             lbl=`<span class="act-span" style="width:calc(${n*100}% + ${n-1}px)"><span class="an">${Security.escapeHtml(actName(act))}</span>${n>1?'<span class="al"></span><span class="ae">→|</span>':''}</span>`; // 1コマだけの業務は名前を優先（終わりは色の切れ目で分かる）
           }
           else if(inB && (si===0 || !inShiftBreak(s, mStr(t-30), a))) lbl='<span class="act-lbl" style="color:#065f46;text-shadow:none">休</span>';
-        } else if(x.kind==='off' && r && !r.isAnnual && a>=r.start && a<r.end) cls+=' p-bar-off';
+        } else if(x.kind==='off' && r && !r.isAnnual && a>=r.start && a<r.end) cls+=showWish?' p-bar-req':' p-bar-off';
+        else if((x.kind==='shift'||x.kind==='draft') && showWish && inWishTime(r, a)) cls+=' p-bar-req'; // ver.9.10.0: 入らなかった希望の時間
         else if(x.kind==='req' && a>=r.start && a<r.end) cls+=' p-bar-req';
         // ver.8.6.0 ④: 画面では勤務中のコマを選んで業務・休憩を設定できる
         const selAttr = (screen && (x.kind==='shift'||x.kind==='draft') && s.id && a>=s.start && a<s.end) ? ` data-sel="${Security.escapeHtml(x.emp.id)}|${dm.ds}|${t}"` : '';
         // ver.8.6.0 ⑪: 人数が足りない時間帯を赤枠で囲む
         const gp = gapCls(dm, si, opts);
-        h+=`<td class="${cls}${gp}"${selAttr}>${lbl}</td>`;
+        h+=`<td class="${cls}${gp}"${selAttr}${wt}>${lbl}</td>`;
       });
       h+='</tr>';
     });
@@ -7934,7 +7976,7 @@ function renderDayListView(ym) {
   const filt = `<div class="dl-filter"><label>日付 <select onchange="setDayListDate(this.value)" aria-label="表示する日付">`
     + `<option value="">すべての日（${all.length}日）</option>`
     + all.map(dm=>`<option value="${dm.ds}"${dm.ds===AppState.dayListDate?' selected':''}>${dm.d.getMonth()+1}/${dm.d.getDate()}(${getDow(dm.d)})${dayNeedsAdjust(dm)?' ●':''}</option>`).join('')
-    + `</select></label><label class="check-wrap"><input type="checkbox" ${AppState.dayListIssueOnly?'checked':''} onchange="setDayListIssueOnly(this.checked)"> 調整が必要な日だけ（${issueCnt}日）</label><label class="check-wrap"><input type="checkbox" ${showReq?'checked':''} onchange="AppState.dayListReq=this.checked;renderShiftView()"> 希望（未確定）も表示</label>`
+    + `</select></label><label class="check-wrap"><input type="checkbox" ${AppState.dayListIssueOnly?'checked':''} onchange="setDayListIssueOnly(this.checked)"> 調整が必要な日だけ（${issueCnt}日）</label><label class="check-wrap"><input type="checkbox" ${showReq?'checked':''} onchange="AppState.dayListReq=this.checked;renderShiftView()"> 希望（紫）も表示</label>`
     + `<span style="color:var(--text-muted)">● ＝人数不足・希望（未確定）・仮確定・確定解除中がある日。勤務人数に希望は含みません</span></div>`;
   const body = shown.length ? `<div class="gantt-container">${dayListTableHtml({...model, dayModels:shown}, {screen:true, fid})}</div>`
     : `<div style="padding:40px;text-align:center;color:var(--text-muted)">${AppState.dayListIssueOnly?'調整が必要な日はありません':'表示する日がありません'}</div>`;
@@ -8313,23 +8355,10 @@ function renderMonthGantt(ym) {
       const ds=fmtDate(d);
       const shift=shifts.find(s=>s.empId===emp.id&&s.date===ds);
       const req=getRequestFor(emp.id, ds);
-      let cell='';
+      let cell=wishCellHtml(shift, req, fid); // ver.9.10.0
       const bg=dayCellBg(d); // ver.7.6.0 No.3
-      if(shift){
-        if(shift.isOffDuty) cell=offDutyCellHtml(req); // ver.7.8.0 No.11
-        else if(shift.isAnnual) cell=`<span class="month-cell-annual-confirmed">年休</span>`;
-        else {
-          const origReq=getRequestFor(emp.id, ds);
-          const isChanged=origReq&&origReq.start&&origReq.end&&(origReq.start!==shift.start||origReq.end!==shift.end);
-          if(isChanged) cell=`<span class="month-cell-confirmed-changed" title="希望: ${Security.escapeHtml(origReq.start)}-${Security.escapeHtml(origReq.end)}">${shift.start}-${shift.end} ✎</span>${breakBadgeHtml(shift)}`;
-          else cell=`<span class="month-cell-confirmed">${shift.start}-${shift.end}</span>${breakBadgeHtml(shift)}`;
-        }
-      } else if(req&&req.status==='pending') {
-        if(req.isAnnual) cell=`<span class="month-cell-annual-request">年休希望</span>`;
-        else cell=`<span class="month-cell-request">${req.start}-${req.end}</span>`;
-      }
       if(shift) cell=wrapPubCell(shift, cell+withdrawnTagHtml(emp.id, ds)); // ver.8.0.0 / ver.8.3.0 ⑤
-      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${bg}cursor:pointer;padding:8px 2px;" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
+      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${bg}cursor:pointer;padding:8px 2px;"${wishTitleAttr(shift, req, fid)} onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
     });
     html+='</tr>';
   });
@@ -8415,9 +8444,11 @@ function renderDayWithHours(dateStr, ym) {
     const breakBtn = canSetBreak && !editing
       ? ` <button class="btn btn-outline btn-sm" style="padding:1px 6px;font-size:10px" onclick="enterBreakEditMode('${Security.escapeHtml(emp.id)}','${dateStr}')" title="休憩時間を設定">☕休憩設定</button>`
       : '';
-    const offTag = (shift && shift.isOffDuty) ? `<span class="offduty-tag">${KARA_MARK}${offDutyReqTime(req)||'空き番'}</span>` : ''; // ver.7.8.0 No.11
+    const offTag = (shift && shift.isOffDuty) ? `<span class="offduty-tag${offDutyReqTime(req)?' has-wish':''}">${KARA_MARK}${offDutyReqTime(req)||'空き番'}</span>` : ''; // ver.7.8.0 No.11
     const offReq = (shift && shift.isOffDuty && offDutyReqTime(req)) ? req : null;
-    html+=`<tr class="gantt-row" data-emp="${Security.escapeHtml(emp.id)}"><td class="name-cell">${dragHandleHtml(emp)}${leaderMarkHtml(emp, AppState.currentFacilityId)}${Security.escapeHtml(emp.name)}${helperTag}${concurrentTag}${pubMarkHtml(shift)}${shift?withdrawnTagHtml(emp.id, dateStr):''}${outOfRangeTagHtml(shift)}${breakBtn}${offTag}</td>`;
+    const wt=wishTitleAttr(shift, req, fid), rel=wishRel(shift, req), ownWish=isOwnFacWish(req, fid); // ver.9.10.0
+    const otherTag = (!shift && req && req.status==='pending' && !ownWish) ? '<span class="offduty-tag">他施設希望</span>' : '';
+    html+=`<tr class="gantt-row" data-emp="${Security.escapeHtml(emp.id)}"><td class="name-cell"${wt}>${dragHandleHtml(emp)}${leaderMarkHtml(emp, AppState.currentFacilityId)}${Security.escapeHtml(emp.name)}${helperTag}${concurrentTag}${otherTag}${pubMarkHtml(shift)}${shift?withdrawnTagHtml(emp.id, dateStr):''}${outOfRangeTagHtml(shift)}${breakBtn}${offTag}</td>`;
     for(const h of VIEW_HOURS){
       for(let hf=0;hf<2;hf++){
         const ts=`${String(h).padStart(2,'0')}:${hf===0?'00':'30'}`;
@@ -8431,15 +8462,16 @@ function renderDayWithHours(dateStr, ym) {
           html+=`<td class="${cls}" onclick="clickBreakCell('${ts}')" title="クリックで概算の休憩枠を設定"></td>`;
           continue;
         }
-        if(shift&&shift.isOffDuty){ if(!offReq || (ts>=offReq.start && ts<offReq.end)) cls+=' cell-offduty'; }
+        if(shift&&shift.isOffDuty){ if(!offReq) cls+=' cell-offduty'; else if(inWishTime(offReq, ts)) cls+=' cell-request'; } // ver.9.10.0: 入れなかった希望は紫
         else if(inShift){
           const inBreak = inShiftBreak(shift, ts, cellEndTs); // ver.8.6.0 ④
           cls += inBreak ? ' cell-break' : (' cell-confirmed'+(shift.publishStatus==='draft'?' cell-draft':''));
+          if(rel==='out' && !inWishTime(req, ts)) cls+=' cell-out'; // ver.9.10.0: 希望外の時間だけ青
         }
         else if(shift&&shift.isAnnual) cls+=' cell-annual-confirmed';
-        else if(req&&req.status==='pending'&&!req.isAnnual&&ts>=req.start&&ts<req.end) cls+=' cell-request';
-        else if(req&&req.status==='pending'&&req.isAnnual) cls+=' cell-annual-request';
-        html+=`<td class="${cls}" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${dateStr}')"></td>`;
+        else if((shift||(req&&req.status==='pending'&&ownWish))&&inWishTime(req, ts)) cls+=' cell-request'; // ver.9.10.0: 一斉確定のあとも、入らなかった希望の時間を残す
+        else if(!shift&&ownWish&&req.status==='pending'&&req.isAnnual) cls+=' cell-annual-request';
+        html+=`<td class="${cls}"${wt} onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${dateStr}')"></td>`;
       }
     }
     html+='</tr>';
@@ -8555,19 +8587,9 @@ function renderDaysSimple(days, ym) {
       const ds=fmtDate(d);
       const shift=shifts.find(s=>s.empId===emp.id&&s.date===ds);
       const req=getRequestFor(emp.id,ds);
-      let cell='';
-      if(shift){
-        if(shift.isOffDuty) cell=offDutyCellHtml(req); // ver.7.8.0 No.11
-        else if(shift.isAnnual) cell=`<span class="month-cell-annual-confirmed">年休</span>`;
-        else {
-          const origReq=getRequestFor(emp.id,ds);
-          const isChanged=origReq&&origReq.start&&origReq.end&&(origReq.start!==shift.start||origReq.end!==shift.end);
-          if(isChanged) cell=`<span class="month-cell-confirmed-changed">${shift.start}-${shift.end} ✎</span>${breakBadgeHtml(shift)}`;
-          else cell=`<span class="month-cell-confirmed">${shift.start}-${shift.end}</span>${breakBadgeHtml(shift)}`;
-        }
-      } else if(req&&req.status==='pending') cell=req.isAnnual?`<span class="month-cell-annual-request">年休希望</span>`:`<span class="month-cell-request">${req.start}-${req.end}</span>`;
+      let cell=wishCellHtml(shift, req, fid); // ver.9.10.0
       if(shift) cell=wrapPubCell(shift, cell+withdrawnTagHtml(emp.id, ds)); // ver.8.0.0 / ver.8.3.0 ⑤
-      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${dayCellBg(d)}cursor:pointer;min-width:80px;padding:8px 2px" onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
+      html+=`<td class="${isFacilityClosedDay(fid,d)?'closed-day':''}" data-bk="${Security.escapeHtml(emp.id)}|${ds}" style="${dayCellBg(d)}cursor:pointer;min-width:80px;padding:8px 2px"${wishTitleAttr(shift, req, fid)} onclick="openShiftEntryModal('${Security.escapeHtml(emp.id)}','${ds}')">${cell}</td>`;
     });
     html+='</tr>';
   });
@@ -10269,7 +10291,7 @@ function updateStaffPreview() {
   const cnt=AppState.staffModalState.selectedDates.size;
   const preview=document.getElementById('staff-entry-confirm-preview');
   if(cnt===0) preview.textContent='日付が選択されていません';
-  else preview.textContent=`${cnt}日分の希望を登録します: `+[...AppState.staffModalState.selectedDates].sort().join('、');
+  else preview.textContent=`${cnt}日分の希望を申請します: `+[...AppState.staffModalState.selectedDates].sort().join('、');
   // ver.8.3.0 ⑤: 選んだ日に「申請中」の希望があれば取り消しボタンを出す
   const n=getWithdrawableDates().length;
   const b=document.getElementById('staff-withdraw-btn');
@@ -10362,7 +10384,7 @@ async function saveStaffMultiEntry() {
   const targetDates=[...selectedDates].filter(d=>!lockedDates.includes(d));
   if(!targetDates.length){ showNotif('選んだ日はすべて申請の受付が終了しています','error'); return; }
 
-  showLoading('保存中...');
+  showLoading('申請中...');
   try {
     let count=0;
     const errDates=[];
@@ -10403,25 +10425,17 @@ async function saveStaffMultiEntry() {
     closeStaffEntryModal();
     renderStaffCalendar();
     if(deadlineDates.length){
-      showNotif(`${count}日分を保存しました（${deadlineDates.map(fmtMdDow).join('、')} は申請の受付が終了しているため保存できませんでした）`,'error');
+      showNotif(`${count}日分を申請しました（${deadlineDates.map(fmtMdDow).join('、')} は申請の受付が終了しているため申請できませんでした）`,'error');
     } else if(errDates.length){
-      showNotif(`${count}日分を保存しました（${errDates.join('、')} の保存に失敗しました。お手数ですが再度お試しください）`,'error');
+      showNotif(`${count}日分を申請しました（${errDates.join('、')} の申請に失敗しました。お手数ですが再度お試しください）`,'error');
     } else {
-      showNotif(`${count}日分のシフト希望を保存しました`,'success');
+      showNotif(`${count}日分のシフト希望を申請しました`,'success');
     }
   } finally {
     hideLoading();
   }
 }
 
-function submitStaffShift() {
-  const u=AppState.currentUser;
-  const ym=document.getElementById('staff-month').value;
-  const pending=AppState.staffRequests.filter(r=>r.empId===u.id&&r.ym===ym&&r.status==='pending');
-  if(!pending.length){showNotif('申請中のシフト希望がありません');return;}
-  Security.log('STAFF_SUBMIT',`${u.id} ${ym} ${pending.length}件`);
-  showNotif(`${pending.length}件のシフト希望を申請しました`,'success');
-}
 
 /* ================================================================
    グローバルエラーハンドリング
